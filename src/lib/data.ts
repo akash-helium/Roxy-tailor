@@ -43,6 +43,16 @@ export async function removeStaff(id: string) {
   return mode === "local" ? local.removeStaffLocal(id) : remote.removeStaff(id);
 }
 
+export async function updateStaffInfo(
+  id: string,
+  input: { name: string; phone: string; type: StaffType; notes: string },
+) {
+  const mode = await resolveWriteStorageMode();
+  return mode === "local"
+    ? local.updateStaffInfoLocal(id, input)
+    : remote.updateStaffInfo(id, input);
+}
+
 export async function updateStaffPayouts(id: string, payouts: StaffPayout[]) {
   const mode = await resolveWriteStorageMode();
   return mode === "local"
@@ -136,7 +146,13 @@ export async function adjustClothQuantity(
     const mismatched = group
       .filter((item) => item.id !== cloth.id && item.code !== sharedCode)
       .map((item) => item.id);
-    if (mismatched.length > 0) await updateClothsCode(mismatched, sharedCode);
+    if (mismatched.length > 0) {
+      try {
+        await updateClothsCode(mismatched, sharedCode);
+      } catch {
+        // Unique (user_id, code) may still be on the shop database.
+      }
+    }
   }
   if (!Number.isFinite(qty) || qty === current) return;
 

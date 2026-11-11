@@ -123,6 +123,16 @@ export function addStaffLocal(input: {
   return staff;
 }
 
+export function updateStaffInfoLocal(
+  id: string,
+  input: { name: string; phone: string; type: StaffType; notes: string },
+) {
+  const data = read();
+  const staff = data.staff.map((member) => (member.id === id ? { ...member, ...input } : member));
+  write({ ...data, staff });
+  return staff.find((member) => member.id === id) ?? null;
+}
+
 export function updateStaffPayoutsLocal(id: string, payouts: StaffPayout[]) {
   const data = read();
   const staff = data.staff.map((member) =>

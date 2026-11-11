@@ -89,6 +89,31 @@ function padEscPosSides(left: string, right: string, width = 42) {
   return `${left}${' '.repeat(gap)}${right}`;
 }
 
+function padEscPosTriple(left: string, mid: string, right: string, width = 42) {
+  if (!mid.trim()) return padEscPosSides(left, right, width);
+  const l = left.slice(0, Math.max(0, width - 2));
+  const r = right.slice(0, Math.max(0, width - l.length - 1));
+  const m = mid.slice(0, Math.max(0, width - l.length - r.length));
+  const rest = width - l.length - m.length - r.length;
+  if (rest <= 0) return `${l}${m}${r}`.slice(0, width);
+  const leftPad = Math.floor(rest / 2);
+  const rightPad = rest - leftPad;
+  return `${l}${' '.repeat(leftPad)}${m}${' '.repeat(rightPad)}${r}`;
+}
+
+function splitSidesPayload(payload: string) {
+  const first = payload.indexOf('\t');
+  if (first < 0) return { left: payload, mid: '', right: '' };
+  const rest = payload.slice(first + 1);
+  const second = rest.indexOf('\t');
+  if (second < 0) return { left: payload.slice(0, first), mid: '', right: rest };
+  return {
+    left: payload.slice(0, first),
+    mid: rest.slice(0, second),
+    right: rest.slice(second + 1),
+  };
+}
+
 /** 1-bit canvas → GS v 0 raster (exact 203 DPI bars, no GDI dithering). */
 export function canvasToEscPosRaster(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -183,6 +208,7 @@ export type EscPosTicket = {
   /** Staff tickets: scan code after the date/order header. Customer bills: after totals. */
   barcodePlacement?: 'middle' | 'end';
   bold?: boolean;
+  showBarcodeValue?: boolean;
 };
 
 export function buildEscPosTicket(ticket: EscPosTicket) {
@@ -214,10 +240,14 @@ export function buildEscPosTicket(ticket: EscPosTicket) {
       }
       if (trimmed.startsWith('!!SIDES ')) {
         const payload = trimmed.slice('!!SIDES '.length);
-        const tab = payload.indexOf('\t');
-        const left = toEscPosAscii(tab >= 0 ? payload.slice(0, tab) : payload);
-        const right = toEscPosAscii(tab >= 0 ? payload.slice(tab + 1) : '');
-        chunks.push(bytes(ESC, 0x61, 0), escPosExact(padEscPosSides(left, right)), bytes(LF));
+        const sides = splitSidesPayload(payload);
+        const left = toEscPosAscii(sides.left);
+        const mid = toEscPosAscii(sides.mid);
+        const right = toEscPosAscii(sides.right);
+        const row = sides.mid
+          ? padEscPosTriple(left, mid, right)
+          : padEscPosSides(left, right);
+        chunks.push(bytes(ESC, 0x61, 0), escPosExact(row), bytes(LF));
         continue;
       }
       if (trimmed.startsWith('!!PENDING ')) {
@@ -231,11 +261,15 @@ export function buildEscPosTicket(ticket: EscPosTicket) {
       }
       if (trimmed.startsWith('!!BIGSIDES ')) {
         const payload = trimmed.slice('!!BIGSIDES '.length);
-        const tab = payload.indexOf('\t');
-        const left = toEscPosAscii(tab >= 0 ? payload.slice(0, tab) : payload);
-        const right = toEscPosAscii(tab >= 0 ? payload.slice(tab + 1) : '');
+        const sides = splitSidesPayload(payload);
+        const left = toEscPosAscii(sides.left).slice(0, 20);
+        const mid = toEscPosAscii(sides.mid).slice(0, 20);
+        const right = toEscPosAscii(sides.right).slice(0, 20);
         chunks.push(bytes(GS, 0x21, 0x11), bytes(ESC, 0x45, 1), bytes(ESC, 0x61, 0));
-        chunks.push(escPosExact(padEscPosSides(left.slice(0, 20), right.slice(0, 20), 21)), bytes(LF));
+        const row = sides.mid
+          ? padEscPosTriple(left, mid, right, 21)
+          : padEscPosSides(left, right, 21);
+        chunks.push(escPosExact(row), bytes(LF));
         chunks.push(bytes(GS, 0x21, 0x00), bytes(ESC, 0x45, boldOn ? 1 : 0));
         continue;
       }
@@ -266,7 +300,9 @@ export function buildEscPosTicket(ticket: EscPosTicket) {
 
   const pushBarcode = () => {
     chunks.push(bytes(ESC, 0x61, 1), ticket.raster, bytes(LF));
-    chunks.push(bytes(GS, 0x21, 0x00), bytes(ESC, 0x45, boldOn ? 1 : 0), escPosText(ticket.barcodeValue), bytes(LF));
+    if (ticket.showBarcodeValue !== false) {
+      chunks.push(bytes(GS, 0x21, 0x00), bytes(ESC, 0x45, boldOn ? 1 : 0), escPosText(ticket.barcodeValue), bytes(LF));
+    }
     chunks.push(bytes(ESC, 0x61, 0));
   };
 

@@ -6,6 +6,7 @@ import {
   staffWorkBoards,
   type StaffWorkBoard as StaffWorkBoardId,
 } from '../lib/staff-work';
+import { clothOrderCodeLookup } from '../lib/customer-order';
 import { clothBillName } from '../lib/utils';
 import { Badge } from './ui';
 
@@ -15,6 +16,7 @@ export function StaffWorkBoard({ staff, cloths }: { staff: Staff; cloths: Cloth[
     boards.working.length > 0 ? 'working' : boards.pending.length > 0 ? 'pending' : 'done',
   );
   const [query, setQuery] = useState('');
+  const orderCodeOf = useMemo(() => clothOrderCodeLookup(cloths), [cloths]);
 
   const tabs: { id: StaffWorkBoardId; count: number }[] = [
     { id: 'pending', count: boards.pending.length },
@@ -25,7 +27,7 @@ export function StaffWorkBoard({ staff, cloths }: { staff: Staff; cloths: Cloth[
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? list.filter((cloth) => {
-        const hay = `${cloth.code} ${clothBillName(cloth)} ${cloth.customerName} ${cloth.customerPhone}`.toLowerCase();
+        const hay = `${cloth.code} ${orderCodeOf(cloth)} ${clothBillName(cloth)} ${cloth.customerName} ${cloth.customerPhone}`.toLowerCase();
         return hay.includes(needle);
       })
     : list;
@@ -62,7 +64,7 @@ export function StaffWorkBoard({ staff, cloths }: { staff: Staff; cloths: Cloth[
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search cloth code, customer, or garment"
+          placeholder="Search cloth code, order no, customer, or garment"
           data-allow-typing
           autoComplete="off"
           className="mt-2 w-full rounded-[10px] border border-seam bg-paper px-3 py-2 text-sm outline-none focus:border-action focus:ring-2 focus:ring-action/20"
@@ -87,6 +89,12 @@ export function StaffWorkBoard({ staff, cloths }: { staff: Staff; cloths: Cloth[
                     <span className="font-mono font-semibold tracking-wide text-ink">{cloth.code}</span>
                     {' · '}
                     {cloth.customerName}
+                    {orderCodeOf(cloth) ? (
+                      <>
+                        {' · '}
+                        <span className="font-semibold text-action">{orderCodeOf(cloth)}</span>
+                      </>
+                    ) : null}
                   </p>
                 </div>
                 <Badge className={`shrink-0 ${stage.className}`}>{stage.label}</Badge>

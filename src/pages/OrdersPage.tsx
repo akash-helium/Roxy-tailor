@@ -1,19 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, Circle, Package, Phone, Plus, Printer, Receipt, Search, Settings2, Trash2, UserCog } from 'lucide-react';
 import { assignCutter, assignStaffJob, assignTailor, deleteCloths, getStaffById, registerClothOrder, setClothDone, setClothsPacked } from '../lib/data';
 import { useClothList } from '../hooks/useClothList';
 import {
   CLOTH_FILTER_OPTIONS,
-  clothMatchesSearch,
   type ClothStatusFilter,
 } from '../lib/cloth-list';
+import { shopSearchScore } from '../lib/shop-search';
 import {
   type Cloth,
   type Staff,
 } from '../types';
 import { clothStageBadge, orderStageBadge } from '../lib/cloth-status';
-import { formatDate, formatCalendarDate, isPastDue, todayDateString, clothBillName, generateClothCode } from '../lib/utils';
+import { formatDate, formatCalendarDate, isPastDue, todayDateString, clothBillName, generateClothCode, getErrorMessage } from '../lib/utils';
 import { formatCurrency, parseAmount, summarizePayments } from '../lib/payments';
 import { BarcodePrintSheet } from '../components/BarcodePrintSheet';
 import { CustomerBillPrintSheet } from '../components/CustomerBillPrintSheet';
@@ -193,7 +193,6 @@ function CompactStaffSelect({
       label={label}
       value={value}
       disabled={disabled}
-      searchable={false}
       onChange={(event) => onChange(event.target.value)}
     >
       {children}
@@ -204,7 +203,7 @@ function CompactStaffSelect({
 function ClothListItem({
   cloth,
   staff,
-  allCloths,
+  orderCloths,
   orderCode,
   showCall,
   onReprint,
@@ -215,7 +214,7 @@ function ClothListItem({
 }: {
   cloth: Cloth;
   staff: Staff[];
-  allCloths: Cloth[];
+  orderCloths: Cloth[];
   orderCode: string;
   showCall?: boolean;
   onReprint: (cloths: Cloth[]) => void;
@@ -224,7 +223,6 @@ function ClothListItem({
   onAssigned: () => Promise<void> | void;
   onDeleted: () => Promise<void> | void;
 }) {
-  const orderCloths = getCustomerOrderCloths(cloth, allCloths);
   const orderPieceCount = orderCloths.length;
   const staffTicketCount = groupClothsForStaffTickets(orderCloths).length;
   const orderPayments = summarizePayments(orderCloths);
@@ -717,6 +715,7 @@ export function OrdersPage() {
     statusFilter,
     setStatusFilter,
     search,
+    debouncedSearch,
     setSearch,
     statusCounts,
     refreshList,
@@ -743,18 +742,40 @@ export function OrdersPage() {
   const orderCodeMap = useMemo(() => resolveOrderCodeMap(allCloths), [allCloths]);
   const boardOrders = useMemo(() => {
     if (!board) return [];
-    return getOrderRepresentatives(allCloths, allCloths).filter((rep) => {
+    const query = debouncedSearch.trim();
+    const rows = getOrderRepresentatives(allCloths, allCloths).flatMap((rep) => {
       const order = getCustomerOrderCloths(rep, allCloths);
-      if (!orderMatchesBoard(order, board)) return false;
-      if (board === 'done' && !orderMatchesDateRange(order, doneFrom, doneTo)) return false;
-      if (board === 'pending' && !orderMatchesDeliveryDay(order, pendingDate)) return false;
+      if (!orderMatchesBoard(order, board)) return [];
+      if (board === 'done' && !orderMatchesDateRange(order, doneFrom, doneTo)) return [];
+      if (board === 'pending' && !orderMatchesDeliveryDay(order, pendingDate)) return [];
       if (board === 'all' && statusFilter !== 'all' && !order.some((piece) => piece.status === statusFilter)) {
-        return false;
+        return [];
       }
-      if (!search.trim()) return true;
-      return order.some((piece) => clothMatchesSearch(piece, search));
+      if (!query) return [{ rep, score: 0 }];
+      const displayCode =
+        orderCodeMap.get(customerOrderKey(rep)) ?? rep.orderCode ?? '';
+      const score = shopSearchScore(
+        {
+          orderCode: displayCode,
+          name: order.find((piece) => piece.customerName.trim())?.customerName ?? rep.customerName,
+          phone:
+            order.find((piece) => piece.customerPhone.trim())?.customerPhone ??
+            rep.customerPhone,
+          pieceCodes: order.map((piece) => piece.code),
+        },
+        query,
+      );
+      return score == null ? [] : [{ rep, score }];
     });
-  }, [allCloths, board, search, statusFilter, doneFrom, doneTo, pendingDate]);
+    if (query) rows.sort((a, b) => a.score - b.score);
+    return rows.map((row) => row.rep);
+  }, [allCloths, board, debouncedSearch, statusFilter, doneFrom, doneTo, pendingDate, orderCodeMap]);
+  const ORDER_LIST_PAGE = 40;
+  const [visibleCount, setVisibleCount] = useState(ORDER_LIST_PAGE);
+  useEffect(() => {
+    setVisibleCount(ORDER_LIST_PAGE);
+  }, [board, debouncedSearch, statusFilter, doneFrom, doneTo, pendingDate]);
+  const visibleOrders = boardOrders.slice(0, visibleCount);
   const doneBusyDays = useMemo(() => {
     const days = new Set<string>();
     if (board !== 'done') return days;
@@ -941,7 +962,7 @@ export function OrdersPage() {
       await refreshList();
     } catch (err) {
       whatsappPopup?.close();
-      setActionError(err instanceof Error ? err.message : 'Failed to register cloth');
+      setActionError(getErrorMessage(err, 'Failed to register cloth'));
     } finally {
       setSaving(false);
     }
@@ -1018,7 +1039,7 @@ export function OrdersPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order number, name, or mobile"
+            placeholder="Order code, name, or mobile"
             data-allow-typing
             className="w-full rounded-[10px] border border-seam bg-paper py-3 pl-10 pr-4 text-sm text-ink outline-none transition focus:border-brass focus:bg-ticket focus:ring-2 focus:ring-brass/25"
           />
@@ -1127,21 +1148,34 @@ export function OrdersPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {boardOrders.map((cloth) => (
-            <ClothListItem
-              key={getCustomerOrderCloths(cloth, allCloths)[0]?.id ?? cloth.id}
-              cloth={cloth}
-              staff={staff}
-              allCloths={allCloths}
-              orderCode={orderCodeMap.get(customerOrderKey(cloth)) ?? cloth.orderCode ?? cloth.code}
-              showCall={board === 'payments'}
-              onReprint={setPrintOrderCloths}
-              onPrintBill={setBillCloths}
-              onManage={setManageCloth}
-              onAssigned={handleUpdated}
-              onDeleted={handleUpdated}
-            />
-          ))}
+          {visibleOrders.map((cloth) => {
+            const orderCloths = getCustomerOrderCloths(cloth, allCloths);
+            return (
+              <ClothListItem
+                key={orderCloths[0]?.id ?? cloth.id}
+                cloth={cloth}
+                staff={staff}
+                orderCloths={orderCloths}
+                orderCode={orderCodeMap.get(customerOrderKey(cloth)) ?? cloth.orderCode ?? cloth.code}
+                showCall={board === 'payments'}
+                onReprint={setPrintOrderCloths}
+                onPrintBill={setBillCloths}
+                onManage={setManageCloth}
+                onAssigned={handleUpdated}
+                onDeleted={handleUpdated}
+              />
+            );
+          })}
+          {visibleCount < boardOrders.length ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full rounded-full py-3"
+              onClick={() => setVisibleCount((count) => count + ORDER_LIST_PAGE)}
+            >
+              Show more ({boardOrders.length - visibleCount} left)
+            </Button>
+          ) : null}
         </div>
       )}
 
@@ -1394,7 +1428,6 @@ export function OrdersPage() {
                           <Select
                             label="Cutter"
                             value={item.cutterId}
-                            searchable={false}
                             placeholder="Assign later"
                             onChange={(e) =>
                               setForm({
@@ -1446,7 +1479,6 @@ export function OrdersPage() {
                           <Select
                             label="Tailor"
                             value={item.tailorId}
-                            searchable={false}
                             placeholder="Assign later"
                             onChange={(e) =>
                               setForm({
@@ -1530,7 +1562,6 @@ export function OrdersPage() {
                               <Select
                                 label={role.label}
                                 value={slot.staffId}
-                                searchable={false}
                                 placeholder="Assign later"
                                 onChange={(e) =>
                                   setForm({

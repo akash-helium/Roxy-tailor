@@ -16,6 +16,7 @@ import { jobForStaff, jobsFromLegacyColumns, upsertStaffJob } from '../lib/staff
 import {
   allocatePayout,
   payoutClothCodes,
+  payoutOrderCodes,
   payoutProductLine,
   selectedLineDue,
   staffPayRoleLine,
@@ -302,6 +303,11 @@ export function StaffLedgerPanel({
                       <span>
                         <span className="block font-semibold text-slate-900">{group.label}</span>
                         <span className="block text-sm text-slate-600">{group.customerName}</span>
+                        {group.orderCodes.length > 0 ? (
+                          <span className="block text-xs font-semibold text-action">
+                            Order {group.orderCodes.join(' · ')}
+                          </span>
+                        ) : null}
                         {workLineCodes(group) ? (
                           <span className="mt-0.5 block font-mono text-xs font-semibold tracking-wide text-ink">
                             {workLineCodes(group)}
@@ -413,6 +419,11 @@ export function StaffLedgerPanel({
               <div className="min-w-0">
                 <p className="font-semibold text-slate-900">{formatCurrency(payout.amount)}</p>
                 <p className="text-sm text-slate-700">{payoutProductLine(payout)}</p>
+                {payoutOrderCodes(payout, assigned, cloths) ? (
+                  <p className="text-xs font-semibold text-action">
+                    Order {payoutOrderCodes(payout, assigned, cloths)}
+                  </p>
+                ) : null}
                 {payoutClothCodes(payout, assigned) ? (
                   <p className="font-mono text-xs font-semibold tracking-wide text-ink">
                     {payoutClothCodes(payout, assigned)}

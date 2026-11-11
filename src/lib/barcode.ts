@@ -143,7 +143,7 @@ export function renderStaffHeaderBannerCanvas(
   ctx.textAlign = 'left';
   ctx.fillText('Delivery Date', 2, 2, side - 6);
   ctx.textAlign = 'right';
-  ctx.fillText('Order No', width - 2, 2, side - 6);
+  ctx.fillText('Or.  No.', width - 2, 2, side - 6);
   ctx.font = '700 30px sans-serif';
 
   const wrap = (text: string, maxWidth: number) => {

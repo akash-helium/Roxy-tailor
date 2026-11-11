@@ -238,7 +238,6 @@ export function ScanBasketPanel({
             <Select
               label="Cutter"
               value={cutterId}
-              searchable={false}
               placeholder="Choose cutter"
               onChange={(e) => setCutterId(e.target.value)}
             >
@@ -280,7 +279,6 @@ export function ScanBasketPanel({
             <Select
               label="Tailor"
               value={tailorId}
-              searchable={false}
               placeholder="Choose tailor"
               onChange={(e) => setTailorId(e.target.value)}
             >

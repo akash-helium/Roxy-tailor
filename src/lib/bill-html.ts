@@ -7,6 +7,8 @@ import {
   groupClothsForCustomerBill,
   customerBillSlipName,
   customerBillClothNos,
+  BILL_ORDER_NO_LABEL,
+  billOrderNoValue,
 } from "./customer-order";
 
 export type BillBarcode = { code: string; dataUrl: string };
@@ -29,8 +31,11 @@ export function buildCustomerBillHtml(
 ) {
   const summary = summarizeCustomerOrder(cloths);
   const orderCode = summary.orderCode || summary.codes[0] || "—";
+  const orderNo = billOrderNoValue(orderCode);
   const delivery = summary.deliveryDate ? formatCalendarDate(summary.deliveryDate) : "—";
   const booking = summary.givenDate ? formatCalendarDate(summary.givenDate) : "—";
+  const headerPhone = SHOP_PHONE.trim();
+  const customerPhone = summary.customerPhone.trim();
   const copies = Math.max(1, Math.min(2, options?.copies ?? 1));
 
   const rows = groupClothsForCustomerBill(cloths)
@@ -49,8 +54,7 @@ export function buildCustomerBillHtml(
   const barcodeBlock = primaryBarcode
     ? `
     <div class="barcode-block">
-      <img src="${primaryBarcode.dataUrl}" alt="Barcode ${escapeHtml(primaryBarcode.code)}" />
-      <div class="barcode-code-lg">${escapeHtml(primaryBarcode.code)}</div>
+      <img src="${primaryBarcode.dataUrl}" alt="" />
     </div>`
     : "";
 
@@ -80,14 +84,14 @@ export function buildCustomerBillHtml(
     text-align: center;
     font-size: 12px;
     font-weight: 500;
-    margin: 0 0 3mm;
+    margin: 0 0 1mm;
   }
   .banner {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 2mm;
-    margin-bottom: 3mm;
+    margin: 0 0 3mm;
   }
   .banner .col { min-width: 0; }
   .banner .col.right { text-align: right; }
@@ -106,9 +110,10 @@ export function buildCustomerBillHtml(
     font-size: 16px;
     font-weight: 700;
     line-height: 1.2;
-    margin: 2mm 0 1.5mm;
+    margin: 2mm 0 0.5mm;
     word-break: break-word;
   }
+  .cust-phone { font-size: 13px; font-weight: 500; margin: 0 0 1.5mm; }
   .items { margin: 3mm 0 2mm; }
   .divider {
     border: 0;
@@ -177,17 +182,13 @@ export function buildCustomerBillHtml(
     image-rendering: pixelated;
     image-rendering: crisp-edges;
   }
-  .barcode-code-lg {
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
-    font-weight: 500;
-    margin-top: 1mm;
-    letter-spacing: 0.04em;
-  }
   .address {
     margin-top: 3mm;
     font-size: 12px;
     font-weight: 500;
+  }
+  .address .add {
+    font-weight: 700;
   }
   .receipt + .receipt {
     page-break-before: always;
@@ -202,19 +203,19 @@ export function buildCustomerBillHtml(
 </style></head><body>
 ${Array.from({ length: copies }, () => `  <div class="receipt">
   <div class="shop">${escapeHtml(APP_NAME)}</div>
-  ${SHOP_PHONE ? `<div class="shop-phone">Contact No - ${escapeHtml(SHOP_PHONE)}</div>` : ""}
+  ${headerPhone ? `<div class="shop-phone">${escapeHtml(headerPhone)}</div>` : ""}
   <div class="banner">
     <div class="col">
       <div class="label">Delivery Date</div>
       <div class="value">${escapeHtml(delivery)}</div>
     </div>
     <div class="col right">
-      <div class="label">Order No</div>
-      <div class="value">${escapeHtml(orderCode)}</div>
+      <div class="label">${escapeHtml(BILL_ORDER_NO_LABEL)}</div>
+      <div class="value">${escapeHtml(orderNo)}</div>
     </div>
   </div>
-  <div class="name">Name - ${escapeHtml(summary.customerName)}</div>
-  ${summary.customerPhone ? `<div class="field">Contact No - ${escapeHtml(summary.customerPhone)}</div>` : `<div class="field">Contact No -</div>`}
+  <div class="name">${escapeHtml(summary.customerName)}</div>
+  ${customerPhone ? `<div class="cust-phone">${escapeHtml(customerPhone)}</div>` : ""}
   <div class="field">Booking Date - ${escapeHtml(booking)}</div>
   <div class="items">${rows}</div>
   <hr class="divider" />
@@ -224,7 +225,7 @@ ${Array.from({ length: copies }, () => `  <div class="receipt">
   <div class="pending"><span>Pending</span><span>${formatCurrency(summary.totalPending)}</span></div>
   ${summary.notes ? `<div class="note">Note - ${escapeHtml(summary.notes)}</div>` : ""}
   ${barcodeBlock}
-  <div class="address">Add- ${escapeHtml(SHOP_ADDRESS)}</div>
+  <div class="address"><span class="add">Add</span>- ${escapeHtml(SHOP_ADDRESS)}</div>
   <div class="policy">${escapeHtml(BILL_POLICY_NOTE)}</div>
   </div>`).join("\n")}
 </body></html>`;

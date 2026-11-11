@@ -24,6 +24,7 @@ export function useClothList() {
   const [remoteTotal, setRemoteTotal] = useState(0);
   const [counts, setCounts] = useState<ClothListCounts>(EMPTY_CLOTH_COUNTS);
   const [listLoading, setListLoading] = useState(false);
+  const [remoteLoaded, setRemoteLoaded] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,12 +49,13 @@ export function useClothList() {
             status: statusFilter,
             search: debouncedSearch,
           }),
-          fetchClothStatusCounts(),
+          replace ? fetchClothStatusCounts() : Promise.resolve(null),
         ]);
 
         setRemoteCloths((prev) => (replace ? cloths : [...prev, ...cloths]));
         setRemoteTotal(total);
-        setCounts(statusCounts);
+        if (statusCounts) setCounts(statusCounts);
+        setRemoteLoaded(true);
       } catch (err) {
         setListError(err instanceof Error ? err.message : 'Failed to load cloths');
         if (replace) {
@@ -68,9 +70,9 @@ export function useClothList() {
   );
 
   useEffect(() => {
-    if (mode !== 'supabase' || appLoading) return;
+    if (mode !== 'supabase') return;
     void loadRemotePage(0, true);
-  }, [mode, appLoading, loadRemotePage]);
+  }, [mode, loadRemotePage]);
 
   const localFiltered = useMemo(
     () => filterCloths(localCloths, statusFilter, debouncedSearch),
@@ -84,28 +86,29 @@ export function useClothList() {
     [localFiltered, page],
   );
 
-  const cloths = mode === 'supabase' ? remoteCloths : localVisible;
-  const total = mode === 'supabase' ? remoteTotal : localFiltered.length;
-  const statusCounts = mode === 'supabase' ? counts : localCounts;
+  const useRemote = mode === 'supabase' && remoteLoaded;
+  const cloths = useRemote ? remoteCloths : localVisible;
+  const total = useRemote ? remoteTotal : localFiltered.length;
+  const statusCounts = useRemote ? counts : localCounts;
   const hasMore = cloths.length < total;
-  const loading = appLoading || (mode === 'supabase' && listLoading && cloths.length === 0);
+  const loading = appLoading;
 
   const loadMore = useCallback(async () => {
     if (!hasMore || listLoading) return;
     const nextPage = page + 1;
     setPage(nextPage);
 
-    if (mode === 'supabase') {
+    if (useRemote) {
       await loadRemotePage(nextPage, false);
     }
-  }, [hasMore, listLoading, page, mode, loadRemotePage]);
+  }, [hasMore, listLoading, page, useRemote, loadRemotePage]);
 
   const refreshList = useCallback(async () => {
-    await refetch();
     setPage(0);
-    if (mode === 'supabase') {
-      await loadRemotePage(0, true);
-    }
+    await Promise.all([
+      refetch(),
+      mode === 'supabase' ? loadRemotePage(0, true) : Promise.resolve(),
+    ]);
   }, [refetch, mode, loadRemotePage]);
 
   return {
@@ -118,6 +121,7 @@ export function useClothList() {
     statusFilter,
     setStatusFilter,
     search,
+    debouncedSearch,
     setSearch,
     statusCounts,
     total,

@@ -22,22 +22,72 @@ function sortOrderCloths(cloths: Cloth[]) {
   );
 }
 
-export function getCustomerOrderCloths(cloth: Cloth, allCloths: Cloth[]): Cloth[] {
-  const key = customerOrderKey(cloth);
-  const byKey = sortOrderCloths(
-    allCloths.filter((item) => customerOrderKey(item) === key),
-  );
-  if (byKey.length > 1) return byKey;
+type OrderIndex = {
+  source: Cloth[];
+  byId: Map<string, Cloth[]>;
+  representatives: Cloth[];
+};
 
-  const sameCode = sortOrderCloths(
-    allCloths.filter((item) => item.code === cloth.code),
-  );
-  return sameCode.length > 0 ? sameCode : [cloth];
+let orderIndexCache: OrderIndex | null = null;
+
+function buildOrderIndex(allCloths: Cloth[]): OrderIndex {
+  const byKey = new Map<string, Cloth[]>();
+  for (const cloth of allCloths) {
+    const key = customerOrderKey(cloth);
+    const list = byKey.get(key);
+    if (list) list.push(cloth);
+    else byKey.set(key, [cloth]);
+  }
+
+  const multi: Cloth[][] = [];
+  const leftover: Cloth[] = [];
+  for (const group of byKey.values()) {
+    if (group.length > 1) multi.push(sortOrderCloths(group));
+    else leftover.push(group[0]!);
+  }
+
+  const byCode = new Map<string, Cloth[]>();
+  for (const cloth of leftover) {
+    const list = byCode.get(cloth.code);
+    if (list) list.push(cloth);
+    else byCode.set(cloth.code, [cloth]);
+  }
+
+  const byId = new Map<string, Cloth[]>();
+  for (const group of multi) {
+    for (const piece of group) byId.set(piece.id, group);
+  }
+  for (const group of byCode.values()) {
+    const sorted = sortOrderCloths(group);
+    for (const piece of sorted) byId.set(piece.id, sorted);
+  }
+
+  const seen = new Set<string>();
+  const representatives: Cloth[] = [];
+  for (const cloth of allCloths) {
+    const group = byId.get(cloth.id);
+    const id = group?.[0]?.id ?? cloth.id;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    representatives.push(group?.[0] ?? cloth);
+  }
+
+  return { source: allCloths, byId, representatives };
+}
+
+export function getOrderIndex(allCloths: Cloth[]): OrderIndex {
+  if (orderIndexCache?.source === allCloths) return orderIndexCache;
+  orderIndexCache = buildOrderIndex(allCloths);
+  return orderIndexCache;
+}
+
+export function getCustomerOrderCloths(cloth: Cloth, allCloths: Cloth[]): Cloth[] {
+  return getOrderIndex(allCloths).byId.get(cloth.id) ?? [cloth];
 }
 
 export function getOrderGroupId(cloth: Cloth, allCloths: Cloth[]): string {
   const order = getCustomerOrderCloths(cloth, allCloths);
-  return sortOrderCloths(order)[0]?.id ?? cloth.id;
+  return order[0]?.id ?? cloth.id;
 }
 
 export function orderIsComplete(cloths: Cloth[]) {
@@ -117,16 +167,18 @@ function formatRangeDay(value: string) {
 }
 
 export function getOrderRepresentatives(cloths: Cloth[], allCloths: Cloth[]): Cloth[] {
+  const index = getOrderIndex(allCloths);
+  if (cloths === allCloths) return index.representatives;
+
   const seen = new Set<string>();
   const reps: Cloth[] = [];
-
   for (const cloth of cloths) {
-    const groupId = getOrderGroupId(cloth, allCloths);
-    if (seen.has(groupId)) continue;
-    seen.add(groupId);
-    reps.push(getCustomerOrderCloths(cloth, allCloths)[0] ?? cloth);
+    const group = index.byId.get(cloth.id);
+    const id = group?.[0]?.id ?? cloth.id;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    reps.push(group?.[0] ?? cloth);
   }
-
   return reps;
 }
 
@@ -169,6 +221,17 @@ export function resolveOrderCodeMap(allCloths: Cloth[]): Map<string, string> {
 export function getDisplayOrderCode(cloth: Cloth, allCloths: Cloth[]): string {
   if (cloth.orderCode?.trim()) return cloth.orderCode.trim();
   return resolveOrderCodeMap(allCloths).get(customerOrderKey(cloth)) ?? generateOrderCode([]);
+}
+
+/** Resolve OR-xxx for many cloths without rebuilding the order map each time. */
+export function clothOrderCodeLookup(allCloths: Cloth[]): (cloth: Cloth) => string {
+  let map: Map<string, string> | null = null;
+  return (cloth) => {
+    const stored = cloth.orderCode?.trim();
+    if (stored) return stored;
+    map ??= resolveOrderCodeMap(allCloths);
+    return map.get(customerOrderKey(cloth)) ?? '';
+  };
 }
 
 export function collectedOrderCodes(allCloths: Cloth[]): string[] {
@@ -264,6 +327,16 @@ export function customerBillClothNos(item: CustomerBillItem) {
   return item.codes.filter(Boolean).join(', ');
 }
 
+/** Slip heading next to delivery date: "OR. no." */
+export const BILL_ORDER_NO_LABEL = 'Or.  No.';
+
+/** 304 from OR-304, so the heading is not repeated on the number. */
+export function billOrderNoValue(orderCode: string) {
+  const trimmed = orderCode.trim();
+  const match = trimmed.match(/^OR-?(\d+)$/i);
+  return match?.[1] || trimmed || '—';
+}
+
 function measurementKey(measurements?: Record<string, string>) {
   return Object.entries(measurements ?? {})
     .filter(([, value]) => Boolean(value))
@@ -305,7 +378,8 @@ export function groupClothsForStaffTickets(cloths: Cloth[]): Cloth[][] {
 export function staffTicketTitle(cloths: Cloth[]) {
   const primary = cloths[0];
   if (!primary) return '';
-  const name = clothBillName(primary);
+  // Staff tickets show the garment only, without the (Male)/(Female) suffix.
+  const name = clothBillName(primary).replace(/\s*\((?:male|female)\)\s*$/i, '').trim();
   return cloths.length > 1 ? `${name} x${cloths.length}` : name;
 }
 

@@ -55,7 +55,8 @@ export function useAppData(options: UseAppDataOptions = {}) {
         const next = { staff, cloths };
         setData(next);
         if (!cloudOnly) {
-          importLocalData(next, { silent: true });
+          const snapshot = next;
+          window.setTimeout(() => importLocalData(snapshot, { silent: true }), 0);
         }
       }
 
@@ -72,23 +73,36 @@ export function useAppData(options: UseAppDataOptions = {}) {
       return;
     }
 
-    setLoading(true);
+    // Show the cached snapshot instantly, then refresh from the cloud in the background.
+    const cached = cloudOnly ? { staff: [], cloths: [] } : getLocalSnapshot();
+    const hasCache = cached.staff.length > 0 || cached.cloths.length > 0;
+    if (hasCache) setData(cached);
+    setLoading(!hasCache);
     refetch().finally(() => setLoading(false));
+
+    let liveTimer: number | undefined;
+    const scheduleRefetch = () => {
+      window.clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(() => {
+        void refetch();
+      }, 800);
+    };
 
     const channel = supabase
       .channel('tailor-app-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff' }, () => {
-        void refetch();
+        scheduleRefetch();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cloths' }, () => {
-        void refetch();
+        scheduleRefetch();
       })
       .subscribe();
 
     return () => {
+      window.clearTimeout(liveTimer);
       supabase.removeChannel(channel);
     };
-  }, [user, refetch]);
+  }, [user, refetch, cloudOnly]);
 
   return { ...data, loading, error, refetch, mode };
 }

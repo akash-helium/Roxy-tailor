@@ -23,4 +23,25 @@ begin
   end loop;
 end $$;
 
+do $$
+declare
+  r record;
+begin
+  for r in
+    select i.relname as idx
+    from pg_index x
+    join pg_class i on i.oid = x.indexrelid
+    join pg_class t on t.oid = x.indrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public'
+      and t.relname = 'cloths'
+      and x.indisunique
+      and not x.indisprimary
+      and pg_get_indexdef(x.indexrelid) ilike '%(user_id%'
+      and pg_get_indexdef(x.indexrelid) ilike '%code%'
+  loop
+    execute format('drop index if exists public.%I', r.idx);
+  end loop;
+end $$;
+
 create index if not exists cloths_user_id_code_idx on public.cloths (user_id, code);

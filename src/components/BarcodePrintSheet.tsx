@@ -138,6 +138,7 @@ export function BarcodePrintSheet({
           orderNumber: ticket?.orderNumber || '',
           lines: buildStaffTicketLines(ticketPieces, { cutter, tailor }),
           barcodePlacement: 'middle',
+          showBarcodeValue: false,
         });
         if (result.ok) {
           setStatus(result.message);
@@ -178,6 +179,7 @@ export function BarcodePrintSheet({
               tailor: getStaffById(staff, piece.tailorId),
             }),
             barcodePlacement: 'middle',
+            showBarcodeValue: false,
           });
           if (!result.ok) {
             setStatus(`${result.message}. Stopped at ${piece.code}.`);
@@ -317,31 +319,30 @@ export function BarcodePrintSheet({
               )}
             </div>
             <div className="min-w-0 flex-1 text-right">
-              <p className="text-[10px] font-medium text-ink">Order No</p>
+              <p className="text-[10px] font-medium text-ink">Or.  No.</p>
               <p className="font-mono text-base font-bold leading-tight tracking-wide text-ink">
-                {ticket?.orderNumber || barcodeValue}
+                {ticket?.orderNumber || '—'}
               </p>
             </div>
           </div>
-          <p className="mb-3 text-center font-mono text-sm font-medium tracking-wide text-ink">
-            {barcodeValue}
-          </p>
-          <p className="text-lg font-bold leading-snug text-ink">
-            Customer Name - {ticket?.customerName || ''}
-          </p>
-          <p className="mt-1 text-lg font-bold leading-snug text-ink">
-            Contact No - {ticket?.customerPhone || ''}
-          </p>
           {ticket?.garmentTitle ? (
-            <p className="mt-3 mb-2 text-xl font-bold underline decoration-2 underline-offset-2 text-ink">
+            <p className="mt-1.5 mb-1 text-xl font-bold underline decoration-2 underline-offset-2 text-ink">
               {ticket.garmentTitle}
+            </p>
+          ) : null}
+          {ticket?.customerName ? (
+            <p className="text-lg font-bold leading-snug text-ink">{ticket.customerName}</p>
+          ) : null}
+          {ticket?.customerPhone ? (
+            <p className="mt-0.5 text-lg font-bold leading-snug text-ink">
+              {ticket.customerPhone}
             </p>
           ) : null}
           {ticket && ticket.measurements.length > 0 ? (
             <div className="mb-2 space-y-1">
               {ticket.measurements.map((cell) => (
-                <p key={cell.label} className="flex gap-2 text-sm font-medium text-ink">
-                  <span className="min-w-[5.5rem]">{cell.label}</span>
+                <p key={cell.label} className="flex gap-2 text-lg font-bold leading-snug text-ink">
+                  <span className="min-w-[6.5rem]">{cell.label}</span>
                   <span>-</span>
                   <span>{cell.value}</span>
                 </p>

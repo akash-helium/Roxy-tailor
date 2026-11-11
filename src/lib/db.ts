@@ -69,47 +69,90 @@ async function readMeasurementChecks(id: string) {
   return parseMeasurementChecks(data.measurement_checks);
 }
 
-export async function fetchStaff() {
-  const { data, error } = await supabase
-    .from("staff")
-    .select("*")
-    .order("created_at", { ascending: false });
+const SUPABASE_ROW_PAGE = 1000;
 
-  if (error) throw error;
-  return (data ?? []).map(mapStaff);
+async function fetchAllRows<T>(
+  table: "staff" | "cloths",
+  columns: string,
+  orderColumn: string,
+) {
+  const fetchPage = (from: number) =>
+    supabase
+      .from(table)
+      .select(columns, from === 0 ? { count: "exact" } : undefined)
+      .order(orderColumn, { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + SUPABASE_ROW_PAGE - 1);
+
+  const first = await fetchPage(0);
+  if (first.error) throw first.error;
+  const rows = [...((first.data ?? []) as T[])];
+  const total = first.count ?? rows.length;
+  if (total <= SUPABASE_ROW_PAGE) return rows;
+
+  const offsets: number[] = [];
+  for (let from = SUPABASE_ROW_PAGE; from < total; from += SUPABASE_ROW_PAGE) offsets.push(from);
+  const pages = await Promise.all(offsets.map(fetchPage));
+  for (const page of pages) {
+    if (page.error) throw page.error;
+    rows.push(...((page.data ?? []) as T[]));
+  }
+  return rows;
+}
+
+export async function fetchStaff() {
+  const data = await fetchAllRows<Parameters<typeof mapStaff>[0]>(
+    "staff",
+    "*",
+    "created_at",
+  );
+  return data.map(mapStaff);
 }
 
 export async function fetchCloths() {
-  const { data, error } = await supabase
-    .from("cloths")
-    .select("*")
-    .order("updated_at", { ascending: false });
+  const data = await fetchAllRows<Parameters<typeof mapCloth>[0]>(
+    "cloths",
+    "*",
+    "created_at",
+  );
+  return data.map(mapCloth);
+}
 
-  if (error) throw error;
-  return (data ?? []).map(mapCloth);
+/** Light fetch of used cloth/order codes; falls back to full rows only when legacy rows lack a stored order code. */
+async function fetchUsedCodes() {
+  const rows = await fetchAllRows<{ code: string; order_code: string | null }>(
+    "cloths",
+    "code, order_code",
+    "created_at",
+  );
+  const codes = [...new Set(rows.map((row) => row.code))];
+  if (rows.some((row) => !row.order_code?.trim())) {
+    return { codes, orderCodes: collectedOrderCodes(await fetchCloths()) };
+  }
+  return {
+    codes,
+    orderCodes: [...new Set(rows.map((row) => row.order_code!.trim()))],
+  };
 }
 
 export async function fetchClothStatusCounts() {
-  const { data, error } = await supabase.from("cloths").select("status");
-  if (error) throw error;
-
-  const counts = {
-    total: 0,
-    cutting: 0,
-    ready: 0,
-    sewing: 0,
-    completed: 0,
+  const countWhere = async (status?: ClothStatusFilter) => {
+    let query = supabase.from("cloths").select("id", { count: "exact", head: true });
+    if (status && status !== "all") query = query.eq("status", status);
+    const { count, error } = await query;
+    if (error) throw error;
+    return count ?? 0;
   };
 
-  for (const row of data ?? []) {
-    counts.total += 1;
-    if (row.status === "cutting") counts.cutting += 1;
-    else if (row.status === "ready_to_sew") counts.ready += 1;
-    else if (row.status === "sewing") counts.sewing += 1;
-    else if (row.status === "completed") counts.completed += 1;
-  }
+  const [total, cutting, ready, sewing, completed] = await Promise.all([
+    countWhere(),
+    countWhere("cutting"),
+    countWhere("ready_to_sew"),
+    countWhere("sewing"),
+    countWhere("completed"),
+  ]);
 
-  return counts;
+  return { total, cutting, ready, sewing, completed };
 }
 
 function buildClothSearchOr(
@@ -195,6 +238,29 @@ export async function addStaff(input: {
     .select("*")
     .single();
 
+  if (error) throw error;
+  return mapStaff(data);
+}
+
+export async function updateStaffInfo(
+  id: string,
+  input: { name: string; phone: string; type: StaffType; notes: string },
+) {
+  const current = await supabase.from("staff").select("notes").eq("id", id).single();
+  if (current.error) throw current.error;
+  // Keep payouts embedded in legacy notes intact.
+  const { payouts } = splitStaffNotes(current.data?.notes ?? "");
+  const { data, error } = await supabase
+    .from("staff")
+    .update({
+      name: input.name,
+      phone: input.phone,
+      type: input.type,
+      notes: joinStaffNotes(input.notes, payouts),
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
   if (error) throw error;
   return mapStaff(data);
 }
@@ -338,6 +404,14 @@ function isMissingPackedColumn(error: { message?: string } | null) {
   return Boolean(error?.message && /\bpacked\b/i.test(error.message));
 }
 
+function isUniqueClothCodeError(error: { message?: string; code?: string } | null) {
+  if (!error) return false;
+  if (error.code === "23505") return true;
+  return /cloths_user_id_code|duplicate key value.*\bcode\b/i.test(
+    error.message ?? "",
+  );
+}
+
 function withoutKey(rows: Record<string, unknown>[], key: string) {
   return rows.map((row) => {
     const next = { ...row };
@@ -380,22 +454,35 @@ export async function registerClothOrder(inputs: RegisterClothInput[]) {
   if (inputs.length === 0) return [];
 
   const userId = await requireUserId();
-  const existing = await fetchCloths();
-  const usedCodes = [...new Set(existing.map((cloth) => cloth.code))];
+  const { codes: usedCodes, orderCodes } = await fetchUsedCodes();
   const generated = nextClothCodes(usedCodes, inputs.length);
   const orderCode =
     inputs.find((input) => input.orderCode?.trim())?.orderCode?.trim() ||
-    generateOrderCode(collectedOrderCodes(existing));
+    generateOrderCode(orderCodes);
+
+  const withOrderCode = (input: RegisterClothInput) => ({
+    ...input,
+    orderCode: input.orderCode?.trim() || orderCode,
+  });
 
   const rows = inputs.map((input, index) =>
     toClothInsertRow(
       userId,
-      { ...input, orderCode: input.orderCode?.trim() || orderCode },
+      withOrderCode(input),
       input.code?.trim() || generated[index]!,
     ),
   );
 
-  const inserted = await insertClothRows(rows);
+  let inserted = await insertClothRows(rows);
+  if (inserted.error && isUniqueClothCodeError(inserted.error)) {
+    const latest = await fetchUsedCodes();
+    const uniqueCodes = nextClothCodes(latest.codes, inputs.length);
+    inserted = await insertClothRows(
+      inputs.map((input, index) =>
+        toClothInsertRow(userId, withOrderCode(input), uniqueCodes[index]!),
+      ),
+    );
+  }
   if (inserted.error) throw inserted.error;
   return (inserted.data ?? []).map(mapCloth);
 }
@@ -495,6 +582,7 @@ export async function updateClothsCode(ids: string[], code: string) {
     .update({ code: next })
     .in("id", ids)
     .select("*");
+  if (error && isUniqueClothCodeError(error)) return [];
   if (error) throw error;
   return (data ?? []).map(mapCloth);
 }

@@ -17,6 +17,8 @@ import {
   groupClothsForCustomerBill,
   customerBillSlipName,
   customerBillClothNos,
+  BILL_ORDER_NO_LABEL,
+  billOrderNoValue,
 } from "../lib/customer-order";
 import { formatCurrency } from "../lib/payments";
 import {
@@ -125,6 +127,7 @@ export function CustomerBillPrintSheet({
           afterBarcodeLines: buildCustomerBillAfterBarcodeLines(),
           copies: 2,
           bold: false,
+          showBarcodeValue: false,
         });
         if (result.ok) {
           setStatus("Printed");
@@ -201,6 +204,9 @@ export function CustomerBillPrintSheet({
   if (sorted.length === 0) return null;
 
   const billLabel = summary.orderCode || summary.codes[0] || "Order";
+  const headerPhone = SHOP_PHONE.trim();
+  const customerPhone = summary.customerPhone.trim();
+  const orderNo = billOrderNoValue(summary.orderCode || summary.codes[0] || "");
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex flex-col bg-slate-100">
@@ -241,13 +247,10 @@ export function CustomerBillPrintSheet({
           <p className="text-center text-xl font-semibold uppercase tracking-wide text-ink">
             {APP_NAME}
           </p>
-          {SHOP_PHONE ? (
-            <p className="mt-1 text-center text-xs font-medium text-ink">
-              Contact No - {SHOP_PHONE}
-            </p>
+          {headerPhone ? (
+            <p className="mt-1 text-center text-xs font-medium text-ink">{headerPhone}</p>
           ) : null}
-
-          <div className="mt-4 flex items-start justify-between gap-3">
+          <div className="mt-1.5 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-ink">Delivery Date</p>
               <p className="text-base font-semibold leading-tight text-ink">
@@ -255,19 +258,17 @@ export function CustomerBillPrintSheet({
               </p>
             </div>
             <div className="min-w-0 text-right">
-              <p className="text-[11px] font-medium text-ink">Order No</p>
-              <p className="text-base font-semibold leading-tight text-ink">
-                {summary.orderCode || summary.codes[0] || "—"}
-              </p>
+              <p className="text-[11px] font-medium text-ink">{BILL_ORDER_NO_LABEL}</p>
+              <p className="text-base font-semibold leading-tight text-ink">{orderNo}</p>
             </div>
           </div>
 
           <p className="mt-4 text-lg font-semibold leading-snug text-ink">
-            Name - {summary.customerName}
+            {summary.customerName}
           </p>
-          <p className="mt-1 text-sm font-medium text-ink">
-            Contact No - {summary.customerPhone || ""}
-          </p>
+          {customerPhone ? (
+            <p className="text-sm font-medium text-ink">{customerPhone}</p>
+          ) : null}
           <p className="mt-1 text-sm font-medium text-ink">
             Booking Date - {summary.givenDate ? formatCalendarDate(summary.givenDate) : "—"}
           </p>
@@ -326,12 +327,13 @@ export function CustomerBillPrintSheet({
                   className="mx-auto h-12 w-[200px] bg-white object-contain"
                   style={{ imageRendering: "pixelated" }}
                 />
-                <p className="mt-1 font-mono text-xs font-medium text-ink">{b.code}</p>
               </div>
             ))}
           </div>
 
-          <p className="mt-4 text-sm font-medium text-ink">Add- {SHOP_ADDRESS}</p>
+          <p className="mt-4 text-sm font-medium text-ink">
+            <span className="font-semibold">Add</span>- {SHOP_ADDRESS}
+          </p>
           <p className="mt-2 text-[10px] leading-relaxed text-ink">
             {BILL_POLICY_NOTE}
           </p>

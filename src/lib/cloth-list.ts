@@ -1,8 +1,9 @@
-import type { Cloth, ClothStatus } from '../types';
+import type { Cloth, ClothStatus } from "../types";
+import { shopSearchScore } from "./shop-search";
 
 export const CLOTH_PAGE_SIZE = 20;
 
-export type ClothStatusFilter = ClothStatus | 'all';
+export type ClothStatusFilter = ClothStatus | "all";
 
 export type ClothListCounts = {
   total: number;
@@ -21,24 +22,25 @@ export const EMPTY_CLOTH_COUNTS: ClothListCounts = {
 };
 
 export function escapeIlike(value: string) {
-  return value.replace(/[%_\\]/g, '\\$&');
+  return value.replace(/[%_\\]/g, "\\$&");
 }
 
-function compactSearchToken(value: string) {
-  return value.trim().toLowerCase().replace(/[\s-]/g, '');
-}
+// function compactSearchToken(value: string) {
+//   return value.trim().toLowerCase().replace(/[\s-]/g, '');
+// }
 
 function phoneSearchDigits(value: string) {
-  return value.replace(/\D/g, '');
+  return value.replace(/\D/g, "");
 }
 
 /** Tokens for order number (OR-089 / OR089), name, and mobile. */
 export function clothSearchTokens(search: string) {
   const raw = search.trim();
   if (!raw) return [];
-  const compact = raw.replace(/[\s-]/g, '');
+  const compact = raw.replace(/[\s-]/g, "");
   const tokens = [raw];
-  if (compact && compact.toLowerCase() !== raw.toLowerCase()) tokens.push(compact);
+  if (compact && compact.toLowerCase() !== raw.toLowerCase())
+    tokens.push(compact);
   const coded = compact.match(/^([A-Za-z]+)(\d+)$/);
   if (coded) tokens.push(`${coded[1]}-${coded[2]}`);
   const digits = phoneSearchDigits(raw);
@@ -46,24 +48,21 @@ export function clothSearchTokens(search: string) {
   return [...new Set(tokens.map((token) => token.trim()).filter(Boolean))];
 }
 
-export function clothMatchesSearch(cloth: Cloth, search: string) {
-  const query = search.trim().toLowerCase();
-  if (!query) return true;
-  const compact = compactSearchToken(query);
-  const digits = phoneSearchDigits(query);
-  const phone = cloth.customerPhone ?? '';
-  const phoneDigits = phoneSearchDigits(phone);
+export function clothMatchesSearch(
+  cloth: Cloth,
+  search: string,
+  extraCodes: string[] = [],
+) {
   return (
-    cloth.customerName.toLowerCase().includes(query) ||
-    cloth.code.toLowerCase().includes(query) ||
-    compactSearchToken(cloth.code).includes(compact) ||
-    (cloth.orderCode ?? '').toLowerCase().includes(query) ||
-    compactSearchToken(cloth.orderCode ?? '').includes(compact) ||
-    phone.toLowerCase().includes(query) ||
-    (digits.length >= 3 && phoneDigits.includes(digits)) ||
-    cloth.garment.toLowerCase().includes(query) ||
-    cloth.fabricColor.toLowerCase().includes(query) ||
-    cloth.size.toLowerCase().includes(query)
+    shopSearchScore(
+      {
+        orderCode: extraCodes[0] || cloth.orderCode,
+        name: cloth.customerName,
+        phone: cloth.customerPhone,
+        pieceCodes: [cloth.code, ...extraCodes.slice(1)],
+      },
+      search,
+    ) != null
   );
 }
 
@@ -74,7 +73,7 @@ export function filterCloths(
 ): Cloth[] {
   let list = cloths;
 
-  if (status !== 'all') {
+  if (status !== "all") {
     list = list.filter((cloth) => cloth.status === status);
   }
 
@@ -89,10 +88,10 @@ export function filterCloths(
 export function countClothsByStatus(cloths: Cloth[]): ClothListCounts {
   return {
     total: cloths.length,
-    cutting: cloths.filter((c) => c.status === 'cutting').length,
-    ready: cloths.filter((c) => c.status === 'ready_to_sew').length,
-    sewing: cloths.filter((c) => c.status === 'sewing').length,
-    completed: cloths.filter((c) => c.status === 'completed').length,
+    cutting: cloths.filter((c) => c.status === "cutting").length,
+    ready: cloths.filter((c) => c.status === "ready_to_sew").length,
+    sewing: cloths.filter((c) => c.status === "sewing").length,
+    completed: cloths.filter((c) => c.status === "completed").length,
   };
 }
 
@@ -103,33 +102,33 @@ export const CLOTH_FILTER_OPTIONS: {
   countClass: string;
 }[] = [
   {
-    id: 'all',
-    label: 'All',
-    activeClass: 'border-tab/30 bg-tab/10 text-tab',
-    countClass: 'bg-tab/15 text-tab',
+    id: "all",
+    label: "All",
+    activeClass: "border-tab/30 bg-tab/10 text-tab",
+    countClass: "bg-tab/15 text-tab",
   },
   {
-    id: 'cutting',
-    label: 'Cutter',
-    activeClass: 'border-cut/30 bg-cut/10 text-cut',
-    countClass: 'bg-cut/15 text-cut',
+    id: "cutting",
+    label: "Cutter",
+    activeClass: "border-cut/30 bg-cut/10 text-cut",
+    countClass: "bg-cut/15 text-cut",
   },
   {
-    id: 'ready_to_sew',
-    label: 'Ready',
-    activeClass: 'border-ready/30 bg-ready/10 text-ready',
-    countClass: 'bg-ready/15 text-ready',
+    id: "ready_to_sew",
+    label: "Ready",
+    activeClass: "border-ready/30 bg-ready/10 text-ready",
+    countClass: "bg-ready/15 text-ready",
   },
   {
-    id: 'sewing',
-    label: 'Sewing',
-    activeClass: 'border-sew/30 bg-sew/10 text-sew',
-    countClass: 'bg-sew/15 text-sew',
+    id: "sewing",
+    label: "Sewing",
+    activeClass: "border-sew/30 bg-sew/10 text-sew",
+    countClass: "bg-sew/15 text-sew",
   },
   {
-    id: 'completed',
-    label: 'Done',
-    activeClass: 'border-done/30 bg-done/10 text-done',
-    countClass: 'bg-done/15 text-done',
+    id: "completed",
+    label: "Done",
+    activeClass: "border-done/30 bg-done/10 text-done",
+    countClass: "bg-done/15 text-done",
   },
 ];

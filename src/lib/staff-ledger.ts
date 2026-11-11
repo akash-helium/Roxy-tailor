@@ -1,5 +1,5 @@
 import type { Cloth, Staff, StaffPayout } from '../types';
-import { groupClothsForStaffTickets } from './customer-order';
+import { clothOrderCodeLookup, groupClothsForStaffTickets } from './customer-order';
 import { getStaffCloths, getStaffPayFields, staffPayPending } from './payments';
 import { jobForStaff } from './staff-jobs';
 import { clothBillName } from './utils';
@@ -19,6 +19,7 @@ export type StaffUnpaidGroup = {
   rate: number;
   pending: number;
   codes: string[];
+  orderCodes: string[];
   needsRate: boolean;
 };
 
@@ -44,6 +45,7 @@ export function piecePending(cloth: Cloth, staff: Staff) {
 
 export function staffWorkGroups(staff: Staff, cloths: Cloth[]): StaffUnpaidGroup[] {
   const assigned = getStaffCloths(staff.id, staff.type, cloths);
+  const orderCodeOf = clothOrderCodeLookup(cloths);
   return groupClothsForStaffTickets(assigned)
     .map((group) => {
       const primary = group[0]!;
@@ -63,6 +65,7 @@ export function staffWorkGroups(staff: Staff, cloths: Cloth[]): StaffUnpaidGroup
         rate,
         pending: needsRate ? 0 : pending,
         codes: [...new Set((unpaid.length > 0 ? unpaid : group).map((item) => item.code))],
+        orderCodes: [...new Set(group.map(orderCodeOf).filter(Boolean))],
         needsRate,
       };
     })
@@ -79,6 +82,15 @@ export function workLineQtyCopy(group: StaffUnpaidGroup) {
 
 export function workLineCodes(group: StaffUnpaidGroup) {
   return group.codes.filter(Boolean).join(' · ');
+}
+
+export function payoutOrderCodes(payout: StaffPayout, cloths: Cloth[], allCloths: Cloth[] = cloths) {
+  const ids = new Set(payout.clothIds ?? []);
+  if (ids.size === 0) return '';
+  const orderCodeOf = clothOrderCodeLookup(allCloths);
+  return [
+    ...new Set(cloths.filter((cloth) => ids.has(cloth.id)).map(orderCodeOf).filter(Boolean)),
+  ].join(' · ');
 }
 
 export function payoutClothCodes(payout: StaffPayout, cloths: Cloth[]) {

@@ -1,5 +1,6 @@
 import type { Cloth, Staff } from '../types';
 import { IN_GROUP_TICKET_LABEL } from './utils';
+import { BILL_ORDER_NO_LABEL } from './customer-order';
 import { buildStaffTicketView } from './print-ticket';
 
 function escapeHtml(value: string) {
@@ -42,14 +43,13 @@ body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;p
 .order .val{font-family:ui-monospace,monospace;letter-spacing:0.02em}
 .barcode-col{flex:0 1 30mm;min-width:0;text-align:center;padding-top:2.4mm}
 .barcode-col img{display:block;width:30mm;max-width:100%;height:9mm;object-fit:contain;object-position:center;margin:0 auto;image-rendering:pixelated;image-rendering:crisp-edges}
-.code{font-size:11px;font-weight:600;color:#000;margin:0.4mm 0 2.5mm;letter-spacing:1px;font-family:ui-monospace,monospace;text-align:center}
-.who{font-size:16px;font-weight:700;line-height:1.25;margin:1.4mm 0;word-break:break-word}
-.garment{font-size:18px;font-weight:700;padding:1mm 0 2mm;margin:2mm 0 1mm;line-height:1.2;text-decoration:underline;text-underline-offset:2px}
+.who{font-size:16px;font-weight:700;line-height:1.25;margin:0.6mm 0;word-break:break-word}
+.garment{font-size:18px;font-weight:700;padding:0.6mm 0 1mm;margin:1mm 0 0.8mm;line-height:1.2;text-decoration:underline;text-underline-offset:2px}
 .meas{margin:0 0 2mm}
-.meas-row{display:flex;align-items:baseline;gap:2mm;font-size:13px;font-weight:500;padding:0.7mm 0}
-.meas-row .k{min-width:22mm}
+.meas-row{display:flex;align-items:baseline;gap:2mm;font-size:16px;font-weight:700;line-height:1.25;padding:0.7mm 0}
+.meas-row .k{min-width:26mm}
 .meas-row .dash{flex:0 0 auto}
-.meas-row .v{font-weight:600}
+.meas-row .v{font-weight:700}
 .note{margin-top:2mm;font-size:13px;font-weight:500;line-height:1.35;white-space:pre-wrap;word-break:break-word}
 .item-flag{margin-top:2mm;padding-top:2mm;border-top:1px dashed #000;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
 .tick{display:inline-block;width:0.45em;height:0.85em;border-right:0.22em solid #000;border-bottom:0.22em solid #000;transform:rotate(45deg);margin:0 0.15em 0.2em 0.05em;flex-shrink:0}
@@ -64,14 +64,13 @@ body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;p
     <img src="${barcodeDataUrl}" alt="Barcode ${escapeHtml(orderCode)}"/>
   </div>
   <div class="order">
-    <div class="lbl">Order No</div>
-    <div class="val">${escapeHtml(view.orderNumber || orderCode)}</div>
+    <div class="lbl">${escapeHtml(BILL_ORDER_NO_LABEL)}</div>
+    <div class="val">${escapeHtml(view.orderNumber || '—')}</div>
   </div>
 </div>
-<div class="code">${escapeHtml(orderCode)}</div>
-<div class="who">Customer Name - ${escapeHtml(view.customerName || '')}</div>
-<div class="who">Contact No - ${escapeHtml(view.customerPhone || '')}</div>
 ${view.garmentTitle ? `<div class="garment">${escapeHtml(view.garmentTitle)}</div>` : ''}
+${view.customerName ? `<div class="who">${escapeHtml(view.customerName)}</div>` : ''}
+${view.customerPhone ? `<div class="who">${escapeHtml(view.customerPhone)}</div>` : ''}
 ${measRows ? `<div class="meas">${measRows}</div>` : ''}
 <div class="note">Note - ${view.notes ? escapeHtml(view.notes) : ''}</div>
 ${view.inGroup ? `<div class="item-flag"><span class="tick"></span> ${escapeHtml(IN_GROUP_TICKET_LABEL)}</div>` : ''}

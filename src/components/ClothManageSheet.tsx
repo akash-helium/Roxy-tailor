@@ -28,6 +28,7 @@ import {
   isPastDue,
   clothBillName,
   todayDateString,
+  getErrorMessage,
 } from "../lib/utils";
 import { garmentDisplayLabel, getGarmentType } from "../lib/garments";
 import { formatMeasurementsSummary } from "../lib/measurements";
@@ -704,7 +705,7 @@ function ClothManageEditor({
       showToast(pieceCount > 1 ? `Saved ${cloth.code}` : "Saved");
       if (pieceCount <= 1) onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
+      setError(getErrorMessage(err, "Failed to save"));
     } finally {
       setBusy(false);
     }
@@ -1200,7 +1201,6 @@ function ClothManageEditor({
                     <Select
                       label="Cutter"
                       value={cutterId}
-                      searchable={false}
                       onChange={(e) => {
                         const nextId = e.target.value;
                         setCutterId(nextId);
@@ -1223,7 +1223,6 @@ function ClothManageEditor({
                     <Select
                       label="Tailor"
                       value={tailorId}
-                      searchable={false}
                       onChange={(e) => {
                         const nextId = e.target.value;
                         setTailorId(nextId);
@@ -1278,7 +1277,6 @@ function ClothManageEditor({
                         <Select
                           label={role.label}
                           value={staffId}
-                          searchable={false}
                           onChange={(e) => {
                             const nextId = e.target.value;
                             setExtraAssign((current) => ({

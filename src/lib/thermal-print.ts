@@ -35,6 +35,7 @@ export async function printThermalTicket(input: {
   copies?: number;
   barcodePlacement?: 'middle' | 'end';
   bold?: boolean;
+  showBarcodeValue?: boolean;
 }): Promise<ThermalPrintResult> {
   const api = desktopApi();
   if (!api?.printRaw) {
@@ -80,6 +81,7 @@ export async function printThermalTicket(input: {
         afterBarcodeLines: input.afterBarcodeLines,
         barcodePlacement: input.barcodePlacement,
         bold: input.bold,
+        showBarcodeValue: input.showBarcodeValue,
       }),
     );
   }

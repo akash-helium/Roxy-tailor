@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, Scissors, Search, Shirt, Trash2, Wallet } from 'lucide-react';
-import { addStaff, removeStaff } from '../lib/data';
+import { Pencil, Plus, Scissors, Search, Shirt, Trash2, Wallet } from 'lucide-react';
+import { addStaff, removeStaff, updateStaffInfo } from '../lib/data';
 import { useAppData } from '../hooks/useAppData';
 import { formatCurrency, summarizeStaffPayments } from '../lib/payments';
 import { staffWorkBoards } from '../lib/staff-work';
@@ -29,6 +29,8 @@ export function StaffPage() {
   const [paymentStaff, setPaymentStaff] = useState<Staff | null>(null);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState(emptyForm);
+  const [editStaff, setEditStaff] = useState<Staff | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', phone: '', type: 'cutter' as StaffType, notes: '' });
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -75,6 +77,32 @@ export function StaffPage() {
       await refetch();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to add staff');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openEdit(member: Staff) {
+    setEditStaff(member);
+    setEditForm({ name: member.name, phone: member.phone, type: member.type, notes: member.notes });
+  }
+
+  async function handleEditSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!editStaff) return;
+    setSaving(true);
+    setActionError(null);
+    try {
+      await updateStaffInfo(editStaff.id, {
+        name: editForm.name.trim(),
+        phone: editForm.phone.trim(),
+        type: editForm.type,
+        notes: editForm.notes,
+      });
+      setEditStaff(null);
+      await refetch();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update staff');
     } finally {
       setSaving(false);
     }
@@ -215,6 +243,14 @@ export function StaffPage() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => openEdit(row.member)}
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-linen text-ink-muted hover:bg-action/10 hover:text-action"
+                      aria-label={`Edit ${row.member.name}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleRemove(row.member.id)}
                       className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-linen text-ink-muted hover:bg-rose-50 hover:text-rose-600"
                       aria-label={`Remove ${row.member.name}`}
@@ -237,6 +273,49 @@ export function StaffPage() {
           onUpdated={() => void refetch()}
         />
       )}
+
+      <Modal open={editStaff !== null} title="Edit Staff" onClose={() => setEditStaff(null)}>
+        <form onSubmit={handleEditSubmit} className="grid gap-4">
+          <Input
+            label="Name"
+            value={editForm.name}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+            required
+          />
+          <Select
+            label="Role"
+            value={editForm.type}
+            onChange={(e) => setEditForm({ ...editForm, type: e.target.value as StaffType })}
+            disabled={typesLoading}
+          >
+            {types.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
+          {editForm.type !== editStaff?.type && (
+            <p className="text-xs text-amber-700">
+              Changing role: work already done under the old role will no longer show under this person.
+            </p>
+          )}
+          <Input
+            label="Phone"
+            value={editForm.phone}
+            onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+            placeholder="9876543210"
+          />
+          <Textarea
+            label="Notes"
+            value={editForm.notes}
+            onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+            placeholder="Optional notes"
+          />
+          <Button type="submit" disabled={saving} className="w-full py-3.5">
+            {saving ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </form>
+      </Modal>
 
       <Modal open={open} title="Add Staff" onClose={() => setOpen(false)}>
         <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">

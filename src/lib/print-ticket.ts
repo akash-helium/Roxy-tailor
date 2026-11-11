@@ -6,6 +6,8 @@ import {
   customerBillSlipName,
   customerBillClothNos,
   staffTicketTitle,
+  BILL_ORDER_NO_LABEL,
+  billOrderNoValue,
 } from './customer-order';
 import { formatCurrency } from './payments';
 import { formatCalendarDate, IN_GROUP_TICKET_LINE } from './utils';
@@ -58,7 +60,7 @@ export function buildStaffTicketView(
 
   return {
     dateLabel: primary.deliveryDate ? formatCalendarDate(primary.deliveryDate) : '',
-    orderNumber: (primary.orderCode || primary.code || '').trim(),
+    orderNumber: billOrderNoValue(primary.orderCode || ''),
     pieceCode: (primary.code || '').trim(),
     garmentTitle: staffTicketTitle(cloths),
     qty: cloths.length,
@@ -100,11 +102,11 @@ export function buildStaffTicketLines(
   if (!view) return [];
 
   const lines: string[] = [];
-  if (view.customerName) lines.push(`${BIG_TICKET_PREFIX}Customer Name - ${view.customerName}`);
-  if (view.customerPhone) lines.push(`${BIG_TICKET_PREFIX}Contact No - ${view.customerPhone}`);
   if (view.garmentTitle) lines.push(`${BIG_TICKET_PREFIX}${view.garmentTitle}`);
+  if (view.customerName) lines.push(`${BIG_TICKET_PREFIX}${view.customerName}`);
+  if (view.customerPhone) lines.push(`${BIG_TICKET_PREFIX}${view.customerPhone}`);
   for (const cell of view.measurements) {
-    lines.push(measurementLine(cell));
+    lines.push(`${BIG_TICKET_PREFIX}${measurementLine(cell)}`);
   }
   lines.push(`Note - ${view.notes || ''}`);
   if (view.inGroup) {
@@ -120,16 +122,18 @@ export function buildCustomerBillAfterBarcodeLines() {
 
 export function buildCustomerBillTicketLines(cloths: Cloth[], _printedAt = new Date()) {
   const summary = summarizeCustomerOrder(cloths);
-  const orderNo = summary.orderCode || summary.codes[0] || '—';
+  const orderNo = billOrderNoValue(summary.orderCode || summary.codes[0] || '');
   const delivery = summary.deliveryDate ? formatCalendarDate(summary.deliveryDate) : '—';
+  const headerPhone = SHOP_PHONE.trim();
+  const customerPhone = summary.customerPhone.trim();
   const lines: string[] = [];
 
-  if (SHOP_PHONE) lines.push(`Contact No - ${SHOP_PHONE}`);
-  lines.push(`${STAFF_SIDES_PREFIX}Delivery Date\tOrder No`);
+  if (headerPhone) lines.push(headerPhone);
+  lines.push(`${STAFF_SIDES_PREFIX}Delivery Date\t${BILL_ORDER_NO_LABEL}`);
   lines.push(`${BIG_SIDES_PREFIX}${delivery}\t${orderNo}`);
   lines.push('');
-  lines.push(`${BIG_TICKET_PREFIX}Name - ${summary.customerName}`);
-  if (summary.customerPhone) lines.push(`Contact No - ${summary.customerPhone}`);
+  lines.push(`${BIG_TICKET_PREFIX}${summary.customerName}`);
+  if (customerPhone) lines.push(customerPhone);
   lines.push(`Booking Date - ${summary.givenDate ? formatCalendarDate(summary.givenDate) : '—'}`);
   lines.push('');
   groupClothsForCustomerBill(cloths).forEach((item, index) => {

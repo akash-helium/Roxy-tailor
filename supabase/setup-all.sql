@@ -132,6 +132,7 @@ create table if not exists public.cloths (
 
 create index if not exists cloths_user_id_idx on public.cloths (user_id);
 create index if not exists cloths_code_idx on public.cloths (code);
+alter table public.cloths drop constraint if exists cloths_user_id_code_key;
 create index if not exists cloths_user_id_code_idx on public.cloths (user_id, code);
 create index if not exists cloths_user_id_order_code_idx on public.cloths (user_id, order_code);
 

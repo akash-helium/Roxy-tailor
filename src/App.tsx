@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { GarmentCatalogProvider } from './contexts/GarmentCatalogContext';
@@ -13,8 +14,8 @@ import { DesktopLayout } from './layouts/DesktopLayout';
 import { isDesktopApp } from './lib/platform';
 import { LoginPage } from './pages/LoginPage';
 import { ScannerPage } from './pages/ScannerPage';
-import { OrdersPage } from './pages/OrdersPage';
-import { StaffPage } from './pages/StaffPage';
+const OrdersPage = lazy(() => import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const StaffPage = lazy(() => import('./pages/StaffPage').then((m) => ({ default: m.StaffPage })));
 import './index.css';
 
 function AppLayout() {
@@ -34,8 +35,8 @@ function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<ScannerPage />} />
           <Route path="/orders" element={<Navigate to="/orders/all" replace />} />
-          <Route path="/orders/:board" element={<OrdersPage />} />
-          <Route path="/staff" element={<StaffPage />} />
+          <Route path="/orders/:board" element={<Suspense fallback={null}><OrdersPage /></Suspense>} />
+          <Route path="/staff" element={<Suspense fallback={null}><StaffPage /></Suspense>} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
