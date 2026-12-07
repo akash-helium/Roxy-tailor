@@ -33,6 +33,59 @@ function isSafeExternalUrl(url) {
   return /^https:\/\//i.test(url);
 }
 
+const ZOOM_MIN = -2;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.5;
+
+function zoomFilePath() {
+  return path.join(app.getPath('userData'), 'zoom.json');
+}
+
+function loadZoomLevel() {
+  try {
+    const level = JSON.parse(fs.readFileSync(zoomFilePath(), 'utf8')).level;
+    return Number.isFinite(level) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveZoomLevel(level) {
+  try {
+    fs.writeFileSync(zoomFilePath(), JSON.stringify({ level }));
+  } catch {
+    // zoom is a convenience; ignore unwritable profile folders
+  }
+}
+
+/** Ctrl +, Ctrl -, Ctrl 0 and Ctrl+wheel resize the whole UI; the level is remembered. */
+function setupZoom(win) {
+  const apply = (level) => {
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level));
+    win.webContents.setZoomLevel(next);
+    saveZoomLevel(next);
+  };
+
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.setZoomLevel(loadZoomLevel());
+  });
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta)) return;
+    const level = win.webContents.getZoomLevel();
+    if (input.key === '=' || input.key === '+') apply(level + ZOOM_STEP);
+    else if (input.key === '-' || input.key === '_') apply(level - ZOOM_STEP);
+    else if (input.key === '0') apply(0);
+    else return;
+    event.preventDefault();
+  });
+
+  win.webContents.on('zoom-changed', (_event, direction) => {
+    const level = win.webContents.getZoomLevel();
+    apply(direction === 'in' ? level + ZOOM_STEP : level - ZOOM_STEP);
+  });
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -50,6 +103,8 @@ function createWindow() {
       sandbox: false,
     },
   });
+
+  setupZoom(win);
 
   win.once('ready-to-show', () => {
     win.show();

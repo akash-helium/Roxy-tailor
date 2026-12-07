@@ -40,7 +40,7 @@ import { OrderDateFilter } from '../components/OrderDateFilter';
 import { DeliveryDayPicker } from '../components/DeliveryDayPicker';
 import { GarmentSizingForm, emptyGarmentSizing } from '../components/GarmentSizingForm';
 import type { MeasurementData } from '../lib/measurements';
-import { Badge, Button, Card, Input, Modal, PageHeader, Select, Textarea } from '../components/ui';
+import { Badge, Button, Card, Input, Modal, PageHeader, Select, Textarea, showToast } from '../components/ui';
 import { garmentDisplayLabel, getGarmentType } from '../lib/garments';
 import { formatMeasurementsSummary } from '../lib/measurements';
 import { findCustomerOnPhone, latestSizingForCustomer, listCustomersByPhone, suggestCustomersByPhone } from '../lib/customer-history';
@@ -50,8 +50,9 @@ import {
   customerTelHref,
   dialCustomerPhone,
   normalizeCustomerPhone,
-  openWhatsAppPlaceholder,
-  sendOrderConfirmationWhatsApp,
+  sendOrderWhatsApp,
+  whatsappResultToast,
+  type WhatsAppKind,
 } from '../lib/whatsapp';
 
 type ClothLineItem = {
@@ -174,6 +175,14 @@ const BOARD_COPY: Record<OrderBoard, { title: string; subtitle: string; empty: s
     emptyHint: 'Scan a customer bill and tap Pack order',
   },
 };
+
+/** Fire-and-forget order WhatsApp message; shows a toast only when something needs attention. */
+function notifyWhatsApp(kind: WhatsAppKind, cloths: Cloth[]) {
+  void sendOrderWhatsApp(kind, cloths).then((result) => {
+    const text = whatsappResultToast(result);
+    if (text) showToast(text);
+  });
+}
 
 function CompactStaffSelect({
   label,
@@ -372,6 +381,7 @@ function ClothListItem({
     setPackError(null);
     try {
       await setClothsPacked(orderCloths.map((piece) => piece.id), !packed);
+      if (!packed) notifyWhatsApp('ready', orderCloths);
       await onAssigned();
     } catch (err) {
       setPackError(err instanceof Error ? err.message : 'Failed to update pack');
@@ -873,8 +883,6 @@ export function OrdersPage() {
       return;
     }
 
-    const whatsappPopup = phoneResult.phone ? openWhatsAppPlaceholder() : null;
-
     const orderBatchId = crypto.randomUUID();
     try {
       const payloads = [];
@@ -951,17 +959,12 @@ export function OrdersPage() {
         ...cloth,
         customerPhone: cloth.customerPhone || phoneResult.phone,
       }));
-      if (phoneResult.phone) {
-        sendOrderConfirmationWhatsApp(created, phoneResult.phone, whatsappPopup);
-      } else {
-        whatsappPopup?.close();
-      }
+      if (phoneResult.phone) notifyWhatsApp('created', created);
       setForm({ ...emptyForm, givenDate: todayDateString(), deliveryDate: '', items: [newClothLineItem()] });
       setOpen(false);
       setSavedCloths(created);
       await refreshList();
     } catch (err) {
-      whatsappPopup?.close();
       setActionError(getErrorMessage(err, 'Failed to register cloth'));
     } finally {
       setSaving(false);

@@ -4,7 +4,7 @@ import { customerBillItemLabel, groupClothsForCustomerBill, summarizeCustomerOrd
 import { formatCalendarDate } from './utils';
 import type { Cloth } from '../types';
 
-export type WhatsAppSendStatus = 'sent' | 'unconfigured' | 'failed';
+export type WhatsAppSendStatus = 'sent' | 'skipped' | 'unconfigured' | 'failed';
 
 export type WhatsAppSendResult = {
   ok: boolean;
@@ -12,13 +12,7 @@ export type WhatsAppSendResult = {
   message: string;
 };
 
-export type WhatsAppSendPayload = {
-  phone: string;
-  name: string;
-  orderNumber: string;
-  items: string;
-  message: string;
-};
+export type WhatsAppKind = 'created' | 'ready';
 
 /** Indian shop numbers: 10 digits, or 91 / +91 prefix. Empty is allowed. */
 export function toWhatsAppNumber(raw: string) {
@@ -150,114 +144,72 @@ export function sendOrderConfirmationWhatsApp(
   return openWhatsAppMessage(phone, buildOrderConfirmationMessage(cloths), popup);
 }
 
-export function buildWhatsAppSendPayload(cloths: Cloth[], phone: string): WhatsAppSendPayload | null {
-  const number = toWhatsAppNumber(phone);
-  const first = cloths[0];
-  if (!number || !first) return null;
-  return {
-    phone: number,
-    name: first.customerName?.trim() || 'Customer',
-    orderNumber: summarizeCustomerOrder(cloths).orderCode || first.code || '—',
-    items: groupClothsForCustomerBill(cloths).map(customerBillItemLabel).join(', '),
-    message: buildOrderConfirmationMessage(cloths),
-  };
-}
-
 function asSendResult(value: unknown): WhatsAppSendResult | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as { ok?: unknown; status?: unknown; message?: unknown };
-  if (record.ok === true) {
-    return {
-      ok: true,
-      status: 'sent',
-      message: typeof record.message === 'string' ? record.message : 'WhatsApp confirmation sent',
-    };
-  }
-  if (record.status === 'unconfigured' || record.status === 'failed' || record.status === 'sent') {
-    return {
-      ok: false,
-      status: record.status === 'sent' ? 'failed' : record.status,
-      message:
-        typeof record.message === 'string'
-          ? record.message
-          : 'WhatsApp confirmation could not be sent',
-    };
-  }
-  return null;
-}
-
-async function sendViaLocalApi(payload: WhatsAppSendPayload): Promise<WhatsAppSendResult | null> {
-  try {
-    const res = await fetch('/api/send-whatsapp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (res.status === 404) return null;
-    const type = res.headers.get('content-type') || '';
-    if (!type.includes('application/json')) return null;
-    const json = (await res.json().catch(() => null)) as unknown;
-    const parsed = asSendResult(json);
-    if (parsed) return parsed;
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status === 501 ? 'unconfigured' : 'failed',
-        message: 'WhatsApp confirmation could not be sent',
-      };
-    }
-  } catch {
+  const status = record.status;
+  if (status !== 'sent' && status !== 'skipped' && status !== 'unconfigured' && status !== 'failed') {
     return null;
   }
-  return null;
+  return {
+    ok: record.ok === true,
+    status,
+    message: typeof record.message === 'string' ? record.message : 'WhatsApp message could not be sent',
+  };
 }
 
-async function sendViaSupabaseFunction(payload: WhatsAppSendPayload): Promise<WhatsAppSendResult | null> {
-  if (!isSupabaseConfigured) return null;
+/**
+ * Sends the "order created" or "order ready" template through the send-whatsapp
+ * Supabase function (Meta WhatsApp Cloud API). Sent once per order and kind unless `force`.
+ */
+export async function sendOrderWhatsApp(
+  kind: WhatsAppKind,
+  cloths: Cloth[],
+  options: { force?: boolean } = {},
+): Promise<WhatsAppSendResult> {
+  const first = cloths[0];
+  if (!first) return { ok: false, status: 'skipped', message: 'No order to send' };
+
+  const summary = summarizeCustomerOrder(cloths);
+  const phone = toWhatsAppNumber(summary.customerPhone);
+  if (!phone) return { ok: false, status: 'skipped', message: 'No WhatsApp number on this order' };
+  if (!isSupabaseConfigured) {
+    return { ok: false, status: 'unconfigured', message: 'WhatsApp needs the cloud connection' };
+  }
+
+  const body = {
+    kind,
+    phone,
+    name: summary.customerName?.trim() || 'Customer',
+    orderNumber: summary.orderCode || summary.codes[0] || '',
+    items: groupClothsForCustomerBill(cloths).map(customerBillItemLabel).join(', '),
+    deliveryDate: summary.deliveryDate ? formatCalendarDate(summary.deliveryDate) : 'to be confirmed',
+    advance: Math.round(summary.totalAdvance + summary.totalPart),
+    pending: Math.round(summary.totalPending),
+    force: options.force === true,
+  };
+
   try {
-    const { data, error } = await supabase.functions.invoke('send-whatsapp', { body: payload });
+    const { data, error } = await supabase.functions.invoke('send-whatsapp', { body });
     const parsed = asSendResult(data);
     if (parsed) return parsed;
-    const message = error?.message || '';
-    if (/not found|404|Failed to send a request/i.test(message)) return null;
-    if (error) {
-      return { ok: false, status: 'failed', message };
-    }
-  } catch {
-    return null;
+    // Non-2xx replies carry the JSON body on error.context.
+    const context = (error as { context?: Response } | null)?.context;
+    const fromBody = context ? asSendResult(await context.json().catch(() => null)) : null;
+    if (fromBody) return fromBody;
+    return { ok: false, status: 'failed', message: error?.message || 'WhatsApp message could not be sent' };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 'failed',
+      message: err instanceof Error ? err.message : 'WhatsApp message could not be sent',
+    };
   }
-  return null;
 }
 
-/** Sends the confirmation through WhatsApp Cloud API. Does not open the WhatsApp app. */
-export async function sendOrderConfirmationSilent(
-  cloths: Cloth[],
-  phone: string,
-): Promise<WhatsAppSendResult> {
-  const payload = buildWhatsAppSendPayload(cloths, phone);
-  if (!payload) {
-    return { ok: false, status: 'failed', message: 'Enter a valid WhatsApp number' };
-  }
-
-  if (window.tailorDesktop?.sendWhatsApp) {
-    try {
-      const desktop = asSendResult(await window.tailorDesktop.sendWhatsApp(payload));
-      if (desktop && (desktop.ok || desktop.status !== 'unconfigured')) return desktop;
-    } catch {
-      // fall through to browser/server send
-    }
-  }
-
-  const local = await sendViaLocalApi(payload);
-  if (local && (local.ok || local.status !== 'unconfigured')) return local;
-
-  const cloud = await sendViaSupabaseFunction(payload);
-  if (cloud) return cloud;
-
-  return {
-    ok: false,
-    status: 'unconfigured',
-    message:
-      'WhatsApp is not set up. Add RICHAUTOMATE_API_KEY in .env.local (RichAutomate Settings → API Keys).',
-  };
+/** Short toast text for a send result, or null when nothing should be shown. */
+export function whatsappResultToast(result: WhatsAppSendResult): string | null {
+  if (result.status === 'sent') return result.message;
+  if (result.status === 'skipped') return null;
+  return `WhatsApp not sent: ${result.message}`;
 }

@@ -20,6 +20,7 @@ import { ScanBasketPanel } from '../components/ScanBasketPanel';
 import { DeliveryDayPicker } from '../components/DeliveryDayPicker';
 import { type Cloth } from '../types';
 import { orderStageBadge } from '../lib/cloth-status';
+import { sendOrderWhatsApp, whatsappResultToast } from '../lib/whatsapp';
 import { Badge, Button, Card, Modal, PageHeader, showToast } from '../components/ui';
 import { formatCalendarDate, isPastDue, todayDateString, clothBillName } from '../lib/utils';
 import {
@@ -461,6 +462,12 @@ export function ScannerPage() {
       );
       await refetch();
       showToast(customerPacked ? 'Order unpacked' : 'Order packed');
+      if (!customerPacked) {
+        void sendOrderWhatsApp('ready', customerOrder).then((result) => {
+          const text = whatsappResultToast(result);
+          if (text) showToast(text);
+        });
+      }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to update pack');
     } finally {

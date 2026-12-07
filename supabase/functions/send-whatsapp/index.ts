@@ -1,6 +1,24 @@
+// Sends order WhatsApp messages through the Meta WhatsApp Cloud API (approved templates).
+// Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TEMPLATE_CREATED, WHATSAPP_TEMPLATE_READY,
+// WHATSAPP_TEMPLATE_LANG (optional: WHATSAPP_GRAPH_VERSION). SUPABASE_URL / keys are injected by Supabase.
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+type Kind = 'created' | 'ready';
+
+type Payload = {
+  kind?: Kind;
+  phone?: string;
+  name?: string;
+  orderNumber?: string;
+  items?: string;
+  deliveryDate?: string;
+  advance?: string | number;
+  pending?: string | number;
+  force?: boolean;
 };
 
 function json(body: unknown, status = 200) {
@@ -10,224 +28,178 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function trimEnv(value: string | undefined) {
-  return String(value || '').trim();
+function env(name: string) {
+  return String(Deno.env.get(name) ?? '').trim();
 }
 
-function sanitizeTemplateText(value: unknown, max = 60) {
-  const text = String(value || '')
+function clean(value: unknown, max = 60) {
+  const text = String(value ?? '')
     .replace(/[\r\n\t]+/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
     .trim();
   return (text || '-').slice(0, max);
 }
 
-function templateName() {
-  return trimEnv(Deno.env.get('WHATSAPP_TEMPLATE_NAME')) || 'welcome_message';
+/** Only logged-in shop users may trigger messages (the anon key alone is rejected). */
+async function isShopUser(req: Request) {
+  const auth = req.headers.get('Authorization') ?? '';
+  const supabaseUrl = env('SUPABASE_URL');
+  const apikey = req.headers.get('apikey') ?? env('SUPABASE_ANON_KEY');
+  if (!auth || !supabaseUrl) return false;
+  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey },
+  });
+  return res.ok;
 }
 
-function templateLang() {
-  return trimEnv(Deno.env.get('WHATSAPP_TEMPLATE_LANG')) || 'en_US';
+function restHeaders(extra: Record<string, string> = {}) {
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
 }
 
-function templateBodyParamCount() {
-  const raw = trimEnv(Deno.env.get('WHATSAPP_TEMPLATE_BODY_PARAMS'));
-  if (raw === '') return 0;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? Math.min(n, 10) : 0;
+/** One message per order and kind. 'nodb' means the log table is missing, so we send anyway. */
+async function claim(orderNumber: string, kind: Kind): Promise<'claimed' | 'duplicate' | 'nodb'> {
+  const base = env('SUPABASE_URL');
+  if (!base || !env('SUPABASE_SERVICE_ROLE_KEY')) return 'nodb';
+  const res = await fetch(`${base}/rest/v1/whatsapp_log`, {
+    method: 'POST',
+    headers: restHeaders({ Prefer: 'return=minimal' }),
+    body: JSON.stringify({ order_code: orderNumber, kind }),
+  });
+  if (res.status === 201) return 'claimed';
+  if (res.status === 409) return 'duplicate';
+  return 'nodb';
 }
 
-function richAutomateErrorMessage(data: Record<string, unknown>, status: number) {
-  if (typeof data.error === 'string') return data.error;
-  if (typeof data.message === 'string') return data.message;
-  const errors = data.errors as Record<string, string[]> | undefined;
-  const firstError = errors && Object.values(errors).flat()[0];
-  if (firstError) return String(firstError);
-  return `RichAutomate API error ${status}`;
+async function release(orderNumber: string, kind: Kind) {
+  const base = env('SUPABASE_URL');
+  if (!base || !env('SUPABASE_SERVICE_ROLE_KEY')) return;
+  await fetch(
+    `${base}/rest/v1/whatsapp_log?order_code=eq.${encodeURIComponent(orderNumber)}&kind=eq.${kind}`,
+    { method: 'DELETE', headers: restHeaders() },
+  ).catch(() => {});
 }
 
-async function sendRichAutomate(apiKey: string, payload: {
-  phone: string;
-  name?: string;
-  orderNumber?: string;
-  items?: string;
-}) {
-  const baseUrl = (trimEnv(Deno.env.get('RICHAUTOMATE_API_URL')) || 'https://richautomate.in/api/v1').replace(
-    /\/$/,
-    '',
-  );
-  const paramCount = templateBodyParamCount();
-  const variables: string[] = [];
-  if (paramCount > 0) {
-    const values = [
-      sanitizeTemplateText(payload.name),
-      sanitizeTemplateText(payload.orderNumber, 24),
-      sanitizeTemplateText(payload.items, 120),
-    ];
-    for (let i = 0; i < paramCount; i += 1) {
-      variables.push(values[i] || '-');
-    }
+async function recordForced(orderNumber: string, kind: Kind) {
+  const base = env('SUPABASE_URL');
+  if (!base || !env('SUPABASE_SERVICE_ROLE_KEY')) return;
+  await fetch(`${base}/rest/v1/whatsapp_log`, {
+    method: 'POST',
+    headers: restHeaders({ Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify({ order_code: orderNumber, kind }),
+  }).catch(() => {});
+}
+
+function templateFor(kind: Kind, payload: Payload) {
+  if (kind === 'created') {
+    return {
+      name: env('WHATSAPP_TEMPLATE_CREATED') || 'order_created',
+      params: [
+        clean(payload.name),
+        clean(payload.orderNumber, 24),
+        clean(payload.items, 120),
+        clean(payload.deliveryDate, 30),
+        clean(payload.advance, 12),
+        clean(payload.pending, 12),
+      ],
+    };
   }
-  const body: Record<string, unknown> = {
-    phone: payload.phone,
-    template: templateName(),
-    language: templateLang(),
+  return {
+    name: env('WHATSAPP_TEMPLATE_READY') || 'order_ready',
+    params: [clean(payload.name), clean(payload.orderNumber, 24), clean(payload.pending, 12)],
   };
-  if (variables.length > 0) body.variables = variables;
-
-  const res = await fetch(`${baseUrl}/send-template`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok || data.success === false) {
-    throw new Error(richAutomateErrorMessage(data, res.status));
-  }
 }
 
-async function postGraphMessage(
-  token: string,
-  url: string,
-  body: Record<string, unknown>,
-) {
-  const res = await fetch(url, {
+async function sendTemplate(to: string, kind: Kind, payload: Payload) {
+  const token = env('WHATSAPP_TOKEN') || env('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
+  const version = env('WHATSAPP_GRAPH_VERSION') || 'v21.0';
+  const template = templateFor(kind, payload);
+
+  const res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to,
+      type: 'template',
+      template: {
+        name: template.name,
+        language: { code: env('WHATSAPP_TEMPLATE_LANG') || 'en' },
+        components: [
+          { type: 'body', parameters: template.params.map((text) => ({ type: 'text', text })) },
+        ],
+      },
+    }),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: { message?: string; error_user_msg?: string };
+  };
   if (!res.ok) {
-    const message =
-      (data as { error?: { error_user_msg?: string; message?: string } })?.error
-        ?.error_user_msg ||
-      (data as { error?: { message?: string } })?.error?.message ||
-      `WhatsApp API error ${res.status}`;
-    throw new Error(message);
+    throw new Error(data.error?.error_user_msg || data.error?.message || `WhatsApp API error ${res.status}`);
   }
-  return data;
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') {
     return json({ ok: false, status: 'failed', message: 'Method not allowed' }, 405);
   }
 
-  const richKey = trimEnv(Deno.env.get('RICHAUTOMATE_API_KEY'));
-  const token = trimEnv(Deno.env.get('WHATSAPP_TOKEN') ?? Deno.env.get('WHATSAPP_ACCESS_TOKEN'));
-  const phoneNumberId = trimEnv(Deno.env.get('WHATSAPP_PHONE_NUMBER_ID'));
-  const graphTemplateName = trimEnv(Deno.env.get('WHATSAPP_TEMPLATE_NAME'));
-  const graphVersion = trimEnv(Deno.env.get('WHATSAPP_GRAPH_VERSION')) || 'v21.0';
+  if (!(await isShopUser(req))) {
+    return json({ ok: false, status: 'failed', message: 'Please log in again' }, 401);
+  }
 
-  if (!richKey && (!token || !phoneNumberId)) {
+  if (!(env('WHATSAPP_TOKEN') || env('WHATSAPP_ACCESS_TOKEN')) || !env('WHATSAPP_PHONE_NUMBER_ID')) {
     return json(
       {
         ok: false,
         status: 'unconfigured',
-        message:
-          'WhatsApp is not set up. Add RICHAUTOMATE_API_KEY as a function secret.',
+        message: 'WhatsApp is not set up. Add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID as function secrets.',
       },
       501,
     );
   }
 
-  let payload: {
-    phone?: string;
-    name?: string;
-    orderNumber?: string;
-    items?: string;
-    message?: string;
-  };
+  let payload: Payload;
   try {
     payload = await req.json();
   } catch {
     return json({ ok: false, status: 'failed', message: 'Invalid JSON' }, 400);
   }
 
-  const to = String(payload.phone || '').replace(/\D/g, '');
+  const kind: Kind = payload.kind === 'ready' ? 'ready' : 'created';
+  const to = String(payload.phone ?? '').replace(/\D/g, '');
+  const orderNumber = String(payload.orderNumber ?? '').trim();
   if (to.length < 10) {
     return json({ ok: false, status: 'failed', message: 'Invalid WhatsApp number' }, 400);
   }
+  if (!orderNumber) {
+    return json({ ok: false, status: 'failed', message: 'Missing order number' }, 400);
+  }
+
+  let claimed = false;
+  if (!payload.force) {
+    const state = await claim(orderNumber, kind);
+    if (state === 'duplicate') {
+      return json({ ok: true, status: 'skipped', message: 'Already sent for this order' });
+    }
+    claimed = state === 'claimed';
+  }
 
   try {
-    if (richKey) {
-      await sendRichAutomate(richKey, {
-        phone: to,
-        name: payload.name,
-        orderNumber: payload.orderNumber,
-        items: payload.items,
-      });
-      return json({
-        ok: true,
-        status: 'sent',
-        via: 'richautomate',
-        message: 'WhatsApp confirmation sent',
-      });
-    }
-
-    const url = `https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`;
-    const base = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to,
-    };
-
-    if (graphTemplateName) {
-      try {
-        const template: Record<string, unknown> = {
-          name: graphTemplateName,
-          language: { code: templateLang() },
-        };
-        const paramCount = templateBodyParamCount();
-        if (paramCount > 0) {
-          const values = [
-            sanitizeTemplateText(payload.name),
-            sanitizeTemplateText(payload.orderNumber, 24),
-            sanitizeTemplateText(payload.items, 120),
-          ];
-          template.components = [
-            {
-              type: 'body',
-              parameters: values.slice(0, paramCount).map((text) => ({ type: 'text', text })),
-            },
-          ];
-        }
-        await postGraphMessage(token, url, {
-          ...base,
-          type: 'template',
-          template,
-        });
-        return json({ ok: true, status: 'sent', via: 'template', message: 'WhatsApp confirmation sent' });
-      } catch (error) {
-        if (!payload.message) throw error;
-      }
-    }
-
-    await postGraphMessage(token, url, {
-      ...base,
-      type: 'text',
-      text: {
-        preview_url: false,
-        body: String(payload.message || '').slice(0, 4096),
-      },
+    await sendTemplate(to, kind, payload);
+    if (payload.force) await recordForced(orderNumber, kind);
+    return json({
+      ok: true,
+      status: 'sent',
+      message: kind === 'ready' ? 'Ready message sent on WhatsApp' : 'Order message sent on WhatsApp',
     });
-    return json({ ok: true, status: 'sent', via: 'text', message: 'WhatsApp confirmation sent' });
   } catch (error) {
+    if (claimed) await release(orderNumber, kind);
     return json(
-      {
-        ok: false,
-        status: 'failed',
-        message: error instanceof Error ? error.message : 'WhatsApp send failed',
-      },
+      { ok: false, status: 'failed', message: error instanceof Error ? error.message : 'WhatsApp send failed' },
       400,
     );
   }

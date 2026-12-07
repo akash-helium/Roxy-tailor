@@ -2,8 +2,12 @@ import { MessageCircle, Receipt, ScanBarcode, X } from 'lucide-react';
 import type { Cloth } from '../types';
 import { groupClothsForStaffTickets, summarizeCustomerOrder } from '../lib/customer-order';
 import { formatCurrency } from '../lib/payments';
-import { sendOrderConfirmationWhatsApp } from '../lib/whatsapp';
-import { Button } from './ui';
+import {
+  sendOrderConfirmationWhatsApp,
+  sendOrderWhatsApp,
+  whatsappResultToast,
+} from '../lib/whatsapp';
+import { Button, showToast } from './ui';
 
 export function RegisterPrintPrompt({
   cloths,
@@ -65,11 +69,20 @@ export function RegisterPrintPrompt({
           {customerPhone ? (
             <Button
               variant="secondary"
-              onClick={() => sendOrderConfirmationWhatsApp(cloths, customerPhone)}
+              onClick={async () => {
+                const result = await sendOrderWhatsApp('created', cloths, { force: true });
+                // Not set up yet: fall back to opening the WhatsApp app with a typed message.
+                if (result.status === 'unconfigured') {
+                  sendOrderConfirmationWhatsApp(cloths, customerPhone);
+                  return;
+                }
+                const text = whatsappResultToast(result);
+                if (text) showToast(text);
+              }}
               className="w-full rounded-full py-4"
             >
               <MessageCircle className="h-5 w-5" />
-              Send WhatsApp confirmation
+              Resend WhatsApp message
             </Button>
           ) : null}
           <Button
