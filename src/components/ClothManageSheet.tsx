@@ -607,11 +607,12 @@ function ClothManageEditor({
         [...new Set(list.map((item) => item.id))],
         phoneResult.phone,
       );
+      const removedIds = new Set<string>();
       for (const line of billLines) {
         const nextQty = qtyDrafts[line.key] ?? line.qty;
         const unit = orderMoney.units[line.key] ?? 0;
         const isActive = line.pieces.some((item) => item.id === cloth.id);
-        await adjustClothQuantity(
+        const removed = await adjustClothQuantity(
           {
             ...(isActive ? cloth : line.pieces[0]!),
             customerPhone: phoneResult.phone,
@@ -633,6 +634,7 @@ function ClothManageEditor({
           line.pieces,
           nextQty,
         );
+        removed.forEach((id) => removedIds.add(id));
       }
       await updateClothDates(cloth.id, {
         givenDate: givenDate.trim() || null,
@@ -640,8 +642,25 @@ function ClothManageEditor({
         cutterExpectedDate: cutterExpectedDate.trim() || null,
         tailorExpectedDate: tailorExpectedDate.trim() || null,
       });
+      // Removed pieces no longer exist; the first piece carries the order money, so hand it
+      // to the first surviving piece if it was one of the removed.
+      const survivors = previewPieces.filter((piece) => !removedIds.has(piece.id));
+      const firstPiece = previewPieces[0];
+      const payments = survivors.map((piece, index) =>
+        index === 0 && firstPiece && removedIds.has(firstPiece.id)
+          ? { ...piece, ...{
+              totalAmount: firstPiece.totalAmount,
+              discountAmount: firstPiece.discountAmount,
+              advanceAmount: firstPiece.advanceAmount,
+              advanceDate: firstPiece.advanceDate,
+              partPayments: firstPiece.partPayments,
+              finalPaymentAmount: firstPiece.finalPaymentAmount,
+              finalPaymentDate: firstPiece.finalPaymentDate,
+            } }
+          : piece,
+      );
       await Promise.all(
-        previewPieces.map((piece) =>
+        payments.map((piece) =>
           updateClothPayments(piece.id, {
             totalAmount: piece.totalAmount,
             discountAmount: piece.discountAmount,

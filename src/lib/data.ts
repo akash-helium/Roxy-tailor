@@ -138,7 +138,7 @@ export async function adjustClothQuantity(
   cloth: Cloth,
   group: Cloth[],
   quantity: number,
-) {
+): Promise<string[]> {
   const qty = Math.min(50, Math.max(1, Math.floor(Number(quantity))));
   const current = Math.max(1, group.length);
   const sharedCode = cloth.code.trim();
@@ -154,12 +154,13 @@ export async function adjustClothQuantity(
       }
     }
   }
-  if (!Number.isFinite(qty) || qty === current) return;
+  if (!Number.isFinite(qty) || qty === current) return [];
 
   if (qty < current) {
     const others = group.filter((item) => item.id !== cloth.id);
-    await deleteCloths(others.slice(qty - 1).map((item) => item.id));
-    return;
+    const removedIds = others.slice(qty - 1).map((item) => item.id);
+    await deleteCloths(removedIds);
+    return removedIds;
   }
 
   const extras = qty - current;
@@ -192,6 +193,7 @@ export async function adjustClothQuantity(
   };
 
   await registerClothOrder(Array.from({ length: extras }, () => payload));
+  return [];
 }
 
 export async function updateClothsCode(ids: string[], code: string) {
