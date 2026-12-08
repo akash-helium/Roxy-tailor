@@ -53,8 +53,7 @@ async function isShopUser(req: Request) {
 }
 
 /**
- * True when `to` is the customer phone of a saved cloth (stored in measurement_checks.customerPhone; the customer_phone column
- * is missing on this database). Order codes (OR-xxx) are derived in the app
+ * True when `to` is the customer phone of a saved cloth (customer_phone column, or measurement_checks.customerPhone on older orders). Order codes (OR-xxx) are derived in the app
  * and often not stored, so the phone on a real saved order is the check.
  */
 async function orderMatchesPhone(_orderNumber: string, to: string): Promise<boolean | string> {
@@ -65,7 +64,7 @@ async function orderMatchesPhone(_orderNumber: string, to: string): Promise<bool
   // Digits separated by % so stored spaces or dashes still match.
   const pattern = encodeURIComponent(`%${last10.split('').join('%')}%`);
   const res = await fetch(
-    `${base}/rest/v1/cloths?select=id&measurement_checks->>customerPhone=ilike.${pattern}&limit=1`,
+    `${base}/rest/v1/cloths?select=id&or=(customer_phone.ilike.${pattern},measurement_checks->>customerPhone.ilike.${pattern})&limit=1`,
     { headers: restHeaders() },
   ).catch(() => null);
   if (!res || !res.ok) return 'lookup failed';
