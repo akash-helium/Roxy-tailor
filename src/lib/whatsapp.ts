@@ -227,6 +227,9 @@ export async function sendOrderWhatsApp(
 /** Short toast text for a send result, or null when nothing should be shown. */
 export function whatsappResultToast(result: WhatsAppSendResult): string | null {
   if (result.status === 'sent') return result.message;
-  if (result.status === 'skipped') return null;
+  if (result.status === 'skipped') {
+    // No number on the order is normal; an already-sent skip is worth saying out loud.
+    return /already sent/i.test(result.message) ? 'WhatsApp message was already sent for this order' : null;
+  }
   return `WhatsApp not sent: ${result.message}`;
 }

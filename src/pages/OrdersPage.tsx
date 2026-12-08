@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, Circle, Package, Phone, Plus, Printer, Receipt, Search, Settings2, Trash2, UserCog } from 'lucide-react';
 import { assignCutter, assignStaffJob, assignTailor, deleteCloths, getStaffById, registerClothOrder, setClothDone, setClothsPacked } from '../lib/data';
@@ -977,6 +977,35 @@ export function OrdersPage() {
     await refreshList();
   }
 
+  // Typing in the register form re-renders this page on every keystroke. Keep the (heavy) order
+  // list stable so it only re-renders when its own data changes.
+  const handleUpdatedRef = useRef(handleUpdated);
+  handleUpdatedRef.current = handleUpdated;
+  const stableUpdated = useCallback(() => handleUpdatedRef.current(), []);
+  const orderListItems = useMemo(
+    () =>
+      visibleOrders.map((cloth) => {
+        const orderCloths = getCustomerOrderCloths(cloth, allCloths);
+        return (
+          <ClothListItem
+            key={orderCloths[0]?.id ?? cloth.id}
+            cloth={cloth}
+            staff={staff}
+            orderCloths={orderCloths}
+            orderCode={orderCodeMap.get(customerOrderKey(cloth)) ?? cloth.orderCode ?? cloth.code}
+            showCall={board === 'payments'}
+            onReprint={setPrintOrderCloths}
+            onPrintBill={setBillCloths}
+            onManage={setManageCloth}
+            onAssigned={stableUpdated}
+            onDeleted={stableUpdated}
+          />
+        );
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boardOrders, visibleCount, allCloths, staff, orderCodeMap, board, stableUpdated],
+  );
+
   const manageClothLive = manageCloth
     ? allCloths.find((c) => c.id === manageCloth.id) ?? manageCloth
     : null;
@@ -1151,24 +1180,7 @@ export function OrdersPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {visibleOrders.map((cloth) => {
-            const orderCloths = getCustomerOrderCloths(cloth, allCloths);
-            return (
-              <ClothListItem
-                key={orderCloths[0]?.id ?? cloth.id}
-                cloth={cloth}
-                staff={staff}
-                orderCloths={orderCloths}
-                orderCode={orderCodeMap.get(customerOrderKey(cloth)) ?? cloth.orderCode ?? cloth.code}
-                showCall={board === 'payments'}
-                onReprint={setPrintOrderCloths}
-                onPrintBill={setBillCloths}
-                onManage={setManageCloth}
-                onAssigned={handleUpdated}
-                onDeleted={handleUpdated}
-              />
-            );
-          })}
+          {orderListItems}
           {visibleCount < boardOrders.length ? (
             <Button
               type="button"
