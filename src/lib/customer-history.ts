@@ -42,8 +42,18 @@ function customerKey(name: string, phone: string) {
   return '';
 }
 
-/** One profile per person. Same mobile, different names stay separate. */
+const knownCustomersCache = new WeakMap<Cloth[], KnownCustomer[]>();
+
+/** One profile per person. Same mobile, different names stay separate. Cached per cloth list. */
 export function listKnownCustomers(cloths: Cloth[]): KnownCustomer[] {
+  const cached = knownCustomersCache.get(cloths);
+  if (cached) return cached;
+  const result = buildKnownCustomers(cloths);
+  knownCustomersCache.set(cloths, result);
+  return result;
+}
+
+function buildKnownCustomers(cloths: Cloth[]): KnownCustomer[] {
   const byKey = new Map<string, KnownCustomer>();
 
   for (const cloth of cloths) {

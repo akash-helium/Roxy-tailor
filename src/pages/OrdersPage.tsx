@@ -805,7 +805,10 @@ export function OrdersPage() {
     () => listCustomersByPhone(allCloths, form.customerPhone),
     [allCloths, form.customerPhone],
   );
-  const matchedCustomer = findCustomerOnPhone(allCloths, form.customerName, form.customerPhone);
+  const matchedCustomer = useMemo(
+    () => findCustomerOnPhone(allCloths, form.customerName, form.customerPhone),
+    [allCloths, form.customerName, form.customerPhone],
+  );
 
   function applyCustomerDetails(name: string, phone = form.customerPhone) {
     const nextPhone = phone;
