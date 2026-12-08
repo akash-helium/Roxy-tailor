@@ -650,7 +650,7 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(() => setMessage(null), 2500);
+    const timer = window.setTimeout(() => setMessage(null), /whatsapp/i.test(message) ? 6000 : 2500);
     return () => window.clearTimeout(timer);
   }, [message]);
 

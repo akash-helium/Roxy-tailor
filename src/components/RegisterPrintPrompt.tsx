@@ -70,14 +70,14 @@ export function RegisterPrintPrompt({
             <Button
               variant="secondary"
               onClick={async () => {
+                showToast('Sending WhatsApp message…');
                 const result = await sendOrderWhatsApp('created', cloths, { force: true });
                 // Not set up yet: fall back to opening the WhatsApp app with a typed message.
                 if (result.status === 'unconfigured') {
                   sendOrderConfirmationWhatsApp(cloths, customerPhone);
                   return;
                 }
-                const text = whatsappResultToast(result);
-                if (text) showToast(text);
+                showToast(whatsappResultToast(result) ?? result.message);
               }}
               className="w-full rounded-full py-4"
             >

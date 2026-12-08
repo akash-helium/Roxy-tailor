@@ -162,7 +162,7 @@ function asSendResult(value: unknown): WhatsAppSendResult | null {
  * Sends the "order created" or "order ready" template through the send-whatsapp
  * Supabase function (Meta WhatsApp Cloud API). Sent once per order and kind unless `force`.
  */
-export async function sendOrderWhatsApp(
+async function sendOrderWhatsAppUnsafe(
   kind: WhatsAppKind,
   cloths: Cloth[],
   options: { force?: boolean } = {},
@@ -203,6 +203,23 @@ export async function sendOrderWhatsApp(
       ok: false,
       status: 'failed',
       message: err instanceof Error ? err.message : 'WhatsApp message could not be sent',
+    };
+  }
+}
+
+export async function sendOrderWhatsApp(
+  kind: WhatsAppKind,
+  cloths: Cloth[],
+  options: { force?: boolean } = {},
+): Promise<WhatsAppSendResult> {
+  try {
+    return await sendOrderWhatsAppUnsafe(kind, cloths, options);
+  } catch (err) {
+    console.error('[whatsapp] send failed before request', err);
+    return {
+      ok: false,
+      status: 'failed',
+      message: err instanceof Error ? err.message : 'WhatsApp message could not be prepared',
     };
   }
 }

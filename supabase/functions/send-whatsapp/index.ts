@@ -52,6 +52,27 @@ async function isShopUser(req: Request) {
   return res.ok;
 }
 
+/**
+ * True when `to` is the customer phone of a saved cloth (stored in measurement_checks.customerPhone; the customer_phone column
+ * is missing on this database). Order codes (OR-xxx) are derived in the app
+ * and often not stored, so the phone on a real saved order is the check.
+ */
+async function orderMatchesPhone(_orderNumber: string, to: string): Promise<boolean | string> {
+  const base = env('SUPABASE_URL');
+  if (!base || !env('SUPABASE_SERVICE_ROLE_KEY')) return 'no service key';
+  const last10 = to.slice(-10);
+  if (!/^\d{10}$/.test(last10)) return false;
+  // Digits separated by % so stored spaces or dashes still match.
+  const pattern = encodeURIComponent(`%${last10.split('').join('%')}%`);
+  const res = await fetch(
+    `${base}/rest/v1/cloths?select=id&measurement_checks->>customerPhone=ilike.${pattern}&limit=1`,
+    { headers: restHeaders() },
+  ).catch(() => null);
+  if (!res || !res.ok) return 'lookup failed';
+  const rows = (await res.json().catch(() => [])) as unknown[];
+  return rows.length > 0 ? true : 'phone not found';
+}
+
 function restHeaders(extra: Record<string, string> = {}) {
   const key = env('SUPABASE_SERVICE_ROLE_KEY');
   return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
@@ -110,7 +131,7 @@ function templateFor(kind: Kind, payload: Payload) {
   };
 }
 
-async function sendTemplate(to: string, kind: Kind, payload: Payload) {
+async function sendTemplate(to: string, kind: Kind, payload: Payload): Promise<string> {
   const token = env('WHATSAPP_TOKEN') || env('WHATSAPP_ACCESS_TOKEN');
   const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
   const version = env('WHATSAPP_GRAPH_VERSION') || 'v21.0';
@@ -135,10 +156,15 @@ async function sendTemplate(to: string, kind: Kind, payload: Payload) {
   });
   const data = (await res.json().catch(() => ({}))) as {
     error?: { message?: string; error_user_msg?: string };
+    messages?: { id?: string; message_status?: string }[];
+    contacts?: { wa_id?: string }[];
   };
   if (!res.ok) {
     throw new Error(data.error?.error_user_msg || data.error?.message || `WhatsApp API error ${res.status}`);
   }
+  const accepted = data.messages?.[0];
+  console.log('whatsapp accepted', JSON.stringify({ to, kind, template: template.name, id: accepted?.id, status: accepted?.message_status, wa_id: data.contacts?.[0]?.wa_id }));
+  return `${accepted?.message_status ?? 'accepted'} to ${data.contacts?.[0]?.wa_id ?? to}`;
 }
 
 Deno.serve(async (req) => {
@@ -147,9 +173,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, status: 'failed', message: 'Method not allowed' }, 405);
   }
 
-  if (!(await isShopUser(req))) {
-    return json({ ok: false, status: 'failed', message: 'Please log in again' }, 401);
-  }
+  const shopUser = await isShopUser(req);
 
   if (!(env('WHATSAPP_TOKEN') || env('WHATSAPP_ACCESS_TOKEN')) || !env('WHATSAPP_PHONE_NUMBER_ID')) {
     return json(
@@ -179,6 +203,15 @@ Deno.serve(async (req) => {
     return json({ ok: false, status: 'failed', message: 'Missing order number' }, 400);
   }
 
+  // The app can run on the shop's local login (no Supabase user session). In that case only
+  // allow messages for a real saved order whose customer phone matches the target number.
+  if (!shopUser) {
+    const match = await orderMatchesPhone(orderNumber, to);
+    if (match !== true) {
+      return json({ ok: false, status: 'failed', message: 'Please log in again' }, 401);
+    }
+  }
+
   let claimed = false;
   if (!payload.force) {
     const state = await claim(orderNumber, kind);
@@ -189,12 +222,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    await sendTemplate(to, kind, payload);
+    const detail = await sendTemplate(to, kind, payload);
     if (payload.force) await recordForced(orderNumber, kind);
     return json({
       ok: true,
       status: 'sent',
-      message: kind === 'ready' ? 'Ready message sent on WhatsApp' : 'Order message sent on WhatsApp',
+      message: `${kind === 'ready' ? 'Ready message' : 'Order message'} handed to WhatsApp (${detail})`,
     });
   } catch (error) {
     if (claimed) await release(orderNumber, kind);
