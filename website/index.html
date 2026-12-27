@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roxy Tailor, Landhaura</title>
+<meta name="description" content="Roxy Tailor on Laksar Road, Landhaura, Roorkee. Ready-made clothes to buy today, and clothes stitched to your own measurements for men and women.">
+<meta name="theme-color" content="#d9161e">
+<meta property="og:title" content="Roxy Tailor, Landhaura">
+<meta property="og:description" content="Ready-made clothes, and clothes stitched to your measure.">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Poppins:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--red:#d9161e;--deep:#8f0b14;--ink:#26090c;--tape:#ffd23f;--blush:#fde9e7;--soft:#64474a;--grey:#f3efed}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 Jost,"Century Gothic",Futura,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3{font-weight:600;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(42px,4.9vw,84px);line-height:1;letter-spacing:-.025em}
+h2{font-size:clamp(34px,4.4vw,64px);line-height:1.04;letter-spacing:-.02em}
+h3{font-size:22px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+.red :focus-visible,.ink :focus-visible{outline-color:var(--tape)}
+svg,img{display:block}
+.band{padding-block:clamp(36px,3.6vw,52px);padding-inline:max(5vw,18px)}
+.in{max-width:1400px;margin-inline:auto}
+.red{background:var(--red);color:#fff}
+
+.langs{background:var(--ink);color:#fff;padding-inline:max(5vw,18px)}
+.langs .in{display:flex;align-items:center;gap:4px}
+.langs p{margin-inline-end:auto;font-size:15px}
+.langs button{min-height:44px;min-width:64px;padding:0 14px;border:0;background:none;color:inherit;font:500 16px/1 Jost,sans-serif;cursor:pointer}
+.langs [lang=hi]{font-family:Poppins,"Kohinoor Devanagari",sans-serif}
+.langs button:hover{color:var(--tape)}
+.langs [aria-pressed=true]{background:var(--tape);color:var(--ink)}
+.langs [aria-pressed=true]:hover{color:var(--ink)}
+
+header{position:sticky;top:0;z-index:5;background:#fff;padding:8px max(5vw,18px)}
+header .in{display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:8px;margin-inline-end:auto;font-size:21px;font-weight:600;color:var(--red);text-decoration:none;white-space:nowrap}
+.brand img{width:52px;height:52px}
+header nav{display:flex;gap:28px}
+header nav a{text-decoration:none;font-weight:500;padding-block:10px}
+header nav a:hover{color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 28px;border-radius:99px;font-weight:600;text-decoration:none;white-space:nowrap;background:var(--tape);color:var(--ink)}
+.btn:hover{background:#ffdf73}
+.btn.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn.line:hover{background:rgba(255,255,255,.14)}
+header .btn{min-height:44px;padding-inline:18px;background:var(--red);color:#fff}
+header .btn:hover{background:var(--deep)}
+
+.hero{padding:0}
+.hero .in{max-width:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch}
+.hero .say{align-self:center;padding:clamp(36px,4vw,64px) clamp(24px,4vw,64px) clamp(36px,4vw,64px) max(5vw,18px,calc(50vw - 700px))}
+.hero img{width:100%;height:clamp(480px,calc(100vh - 112px),820px);object-fit:cover;object-position:50% 38%}
+.hero p{font-size:20px;line-height:1.5;margin-top:22px;max-width:33em}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.hero .where{font-size:17px;margin-top:26px}
+
+.grey{background:var(--grey)}
+.sub{margin-top:10px}
+#clothes h2{max-width:11.5em;text-wrap:balance}
+.cats{background:var(--blush);padding:30px max(5vw,18px) 26px;overflow-x:auto;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats ul{display:flex;justify-content:space-between;gap:18px;max-width:1180px;margin-inline:auto}
+.cats li{flex:none}
+.cats button{border:0;background:none;padding:0;width:92px;color:inherit;font-family:inherit;font-weight:500;font-size:16px;line-height:1.3;cursor:pointer}
+.cats svg{width:84px;height:84px;padding:6px;margin:0 auto 6px;border-radius:50%;background:#fff;transition:background .2s}
+.cats button:hover svg{background:var(--tape)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
+.way{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border-radius:14px;overflow:hidden}
+.way.a{background:var(--blush)}
+.way.b{background:var(--tape)}
+.way>img{width:100%;height:100%;min-height:340px;max-height:440px;object-fit:cover}
+.way>div{padding:clamp(20px,2.2vw,36px);align-self:center}
+.way h3{font-size:clamp(26px,2.5vw,36px)}
+.way p{margin-top:10px}
+.way ul{margin-top:16px}
+.way li{padding:9px 0;border-top:1px solid rgba(38,9,12,.22);font-weight:500}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:26px}
+.bar button{min-height:46px;padding:6px 22px;border:1.5px solid var(--ink);border-radius:99px;background:#fff;color:var(--ink);font-family:inherit;font-weight:500;font-size:16px;line-height:1.3;cursor:pointer}
+.bar button:hover{background:var(--grey)}
+.bar [aria-pressed=true],.bar [aria-pressed=true]:hover{background:var(--ink);color:#fff}
+.bar .arrow{width:46px;padding:0;display:grid;place-items:center}
+.bar .arrow:first-of-type{margin-left:auto}
+.bar .arrow svg{width:20px;height:20px}
+.goods{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:max(5vw,18px);padding:26px max(5vw,18px) 8px;margin-inline:calc(-1*max(5vw,18px));scrollbar-width:none}
+.goods::-webkit-scrollbar{display:none}
+.goods li{flex:none;width:clamp(230px,24vw,330px);scroll-snap-align:start}
+.goods .pic{background:var(--grey);overflow:hidden;border-radius:8px;aspect-ratio:3/4}
+.goods .pic img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.goods li:hover .pic img{transform:scale(1.04)}
+.goods h3{margin-top:14px}
+.goods p{color:var(--soft)}
+.more{border:0;background:none;padding:10px 0;min-height:44px;color:inherit;font-family:inherit;font-weight:500;font-size:17px;line-height:1.3;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+.more:hover{color:var(--red)}
+.also{margin-top:20px;color:var(--soft)}
+
+.tape{height:36px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 60px) 0 0/100% 22px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 12px) 0 0/100% 11px no-repeat,var(--tape)}
+.lead{font-size:19px;margin-top:10px}
+
+.plan{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);margin-top:22px;border-radius:16px;background:#fff}
+.stage{display:flex;flex-direction:column;background:#efcfc8;border-radius:16px 0 0 16px;padding:26px 24px 28px;text-align:center}
+.stage svg{flex:1 1 380px;width:100%;min-height:0;height:380px}
+.stage h3{margin-top:16px;font-size:28px}
+.stage p{min-height:1.5em;margin-top:4px}
+.picks{padding:clamp(20px,2vw,30px)}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:20px}
+.ask .fine{flex:1 1 260px}
+.pick+.pick{margin-top:18px}
+.pick ul{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pick button{min-height:44px;padding:8px 18px;border:1.5px solid #dcc3bf;border-radius:99px;background:#fff;color:var(--ink);font-family:inherit;font-weight:500;font-size:16px;line-height:1.25;cursor:pointer}
+.pick button:hover{border-color:var(--ink)}
+.pick [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#p-garment{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#p-garment button{width:100%;padding:8px 2px;border-radius:12px;background:var(--grey);border-color:transparent;font-size:15px}
+#p-garment svg{display:block;width:100%;height:66px;margin-bottom:3px}
+#p-garment button:hover{border-color:var(--ink)}
+#p-garment [aria-pressed=true]{background:var(--tape);border-color:var(--ink);color:var(--ink)}
+#p-colour{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+#p-colour button{width:100%;padding:4px 0;border:0;background:none;color:inherit;font-size:14px}
+#p-colour i{display:block;width:38px;height:38px;margin:4px auto 8px;border-radius:50%;box-shadow:0 0 0 1px rgba(38,9,12,.35)}
+#p-colour button:hover i{box-shadow:0 0 0 2px #fff,0 0 0 4px #cfa9a5}
+#p-colour [aria-pressed=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+#p-colour [aria-pressed=true]{font-weight:700}
+.plan .fine{color:var(--soft)}
+.plan .btn{background:var(--red);color:#fff}
+
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.day{position:relative;min-height:clamp(440px,50vw,720px);padding:clamp(16px,2vw,32px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff;isolation:isolate}
+.day img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.day:hover img{transform:scale(1.04)}
+.day::after{content:"";position:absolute;inset:40% 0 0;z-index:-1;background:linear-gradient(transparent,rgba(24,5,7,.88) 72%)}
+.day h3{font-size:clamp(24px,2.4vw,34px)}
+.day p{margin-top:6px}
+
+.care{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin-top:40px}
+.care svg{width:104px;height:104px;margin-bottom:16px}
+.care p{margin-top:6px;color:var(--soft)}
+
+.faq details{border-bottom:1px solid #e3bfbb}
+.faq summary{display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:64px;padding:14px 0;font-weight:600;font-size:20px;line-height:1.35;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:14px;height:14px;border:solid var(--red);border-width:0 3px 3px 0;transform:translateY(-4px) rotate(45deg)}
+.faq [open] summary::after{transform:translateY(4px) rotate(225deg)}
+.faq details p{padding:0 40px 20px 0}
+.blush{background:var(--blush)}
+
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:36px;border-top:4px dashed #fff}
+.steps li{padding-top:28px;position:relative}
+.steps li::before{content:"";position:absolute;top:-13px;inset-inline-start:0;width:22px;height:22px;border-radius:50%;background:var(--tape)}
+.steps img{width:100%;height:clamp(150px,13vw,200px);object-fit:cover;border-radius:10px;margin-bottom:14px}
+.steps p{margin-top:4px}
+
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(28px,6vw,88px)}
+.know div{padding:18px 0;border-bottom:1px solid #ecd6d4}
+.know div:first-child{padding-top:4px}
+.know dt{font-weight:600;font-size:20px}
+.know dd{color:var(--soft);margin-top:3px}
+
+.ink{background:var(--ink);color:#fff}
+.visit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px clamp(28px,6vw,88px);align-items:end}
+.visit address{font-style:normal;font-size:22px;line-height:1.45;margin-top:20px}
+.tel{display:inline-block;font-size:clamp(34px,4.6vw,56px);font-weight:600;line-height:1.1;color:var(--tape);text-decoration:none;white-space:nowrap}
+.tel:hover{text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:3px}
+.visit .note{margin-top:12px;color:#e9d3d3}
+footer{background:var(--ink);color:#e9d3d3;padding:0 max(5vw,18px) 32px;font-size:16px}
+footer .in{border-top:1px solid #59363a;padding-top:26px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:baseline}
+footer p{margin-right:auto}
+footer a{text-decoration:none;padding-block:8px}
+footer a:hover{color:#fff;text-decoration:underline}
+.quick{display:none}
+
+/* Hindi needs its own font, and more height for marks above and below the line */
+:lang(hi) body{font-family:Poppins,"Kohinoor Devanagari","Nirmala UI",sans-serif}
+:lang(hi) body{font-size:16px;line-height:1.7}
+:lang(hi) :is(h1,h2,h3){letter-spacing:0;line-height:1.35}
+:lang(hi) h1{font-size:clamp(34px,4.5vw,72px)}
+:lang(hi) h2{font-size:clamp(29px,3.6vw,52px)}
+@media(max-width:1060px){header nav{display:none}}
+
+@media(max-width:860px){
+  .hero .in,.split,.visit,.plan{grid-template-columns:minmax(0,1fr)}
+  .hero img{height:min(110vw,560px)}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .days,.care{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage{border-radius:16px 16px 0 0;padding:12px 16px 14px}
+  .stage svg{flex:none;min-height:0;height:min(34vh,300px)}
+  .stage h3{margin-top:8px;font-size:22px}
+  .stage p{min-height:0}
+  #p-colour{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .steps{grid-template-columns:minmax(0,1fr);border-top:0;border-inline-start:4px dashed #fff;margin-inline-start:10px;gap:22px}
+  .steps li{padding:0 0 0 26px;display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:16px;align-content:center}
+  .steps img{grid-row:1/3;width:104px;height:104px;margin:0}
+  .steps h3{align-self:end}
+  .steps li::before{top:3px;inset-inline-start:-13px}
+}
+@media(max-width:860px) and (min-height:640px){.stage{position:sticky;top:64px;z-index:2}}
+@media(max-width:600px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  header .btn,.bar .arrow{display:none}
+  .goods li{width:66vw}
+  #p-garment{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .stage p{font-size:16px}
+  .way{grid-template-columns:minmax(0,1fr)}
+  .way>img{min-height:0;height:200px}
+  .quick{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#fff;padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 -1px 0 #e6d5d3}
+  .quick .btn{padding-inline:10px}
+  .quick .btn:first-child{background:var(--red);color:#fff}
+  .quick .line{box-shadow:inset 0 0 0 2px var(--ink)}
+  .day{min-height:350px}
+}
+@media(max-width:420px){.day{padding-inline:16px}.day h3{font-size:20px}.care{gap:28px 20px}#p-measure button{padding-inline:14px}.acts .btn{flex:1 1 100%}.hero p{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="langs" role="group" aria-label="Language"><div class="in">
+  <p>Laksar Road, Landhaura</p>
+  <button type="button" lang="en" aria-pressed="true">English</button>
+  <button type="button" lang="hi" aria-pressed="false">हिन्दी</button>
+</div></div>
+
+<header><div class="in">
+  <a class="brand" href="#top"><img src="logo-mark.png" alt="" width="52" height="52">Roxy Tailor</a>
+  <nav aria-label="Main"><a href="#ways">What we sell</a><a href="#clothes">Clothes</a><a href="#plan">Plan an outfit</a><a href="#how">How it works</a><a href="#faq">Questions</a><a href="#visit">Visit</a></nav>
+  <a class="btn" href="tel:+918979028765">Call shop</a>
+</div></header>
+
+<main id="top">
+<section class="red hero band"><div class="in">
+  <div class="say">
+    <h1>Ready-made clothes, and clothes made to your measure</h1>
+    <p>Buy something ready to wear today, or get measured and have it stitched for you. Roxy Tailor does both, for men and women.</p>
+    <div class="acts">
+      <a class="btn" href="tel:+918979028765">Call 89790 28765</a>
+      <a class="btn line" href="#visit">Find the shop</a>
+    </div>
+    <p class="where">Laksar Road, Landhaura, Roorkee</p>
+  </div>
+
+  <img src="photos/hero.webp" width="1400" height="2100" alt="Man in a cream sherwani and woman in a pink embroidered lehenga" fetchpriority="high">
+</div></section>
+
+<nav class="cats" aria-label="Garments"><ul id="cats" data-live></ul></nav>
+
+<section class="ways band" id="ways" aria-labelledby="ways-title"><div class="in">
+  <h2 id="ways-title">Two ways to get your clothes</h2>
+  <div class="pair">
+  <div class="way a"><img src="photos/ready-made.webp" width="1000" height="1333" loading="lazy" alt="Shirts in soft colours on wooden hangers"><div>
+    <h3>Ready-made</h3>
+    <p>Clothes that are already stitched and hanging in the shop. Good when you need something now.</p>
+    <ul><li>Choose from what is in the shop</li><li>Check the size and colour</li><li>Pay and take it home the same day</li></ul>
+  </div></div>
+  <div class="way b"><img src="photos/tailored.webp" width="1000" height="1500" loading="lazy" alt="A measuring tape held across a checked waistcoat" style="object-position:50% 30%"><div>
+    <h3>Tailored</h3>
+    <p>Clothes cut and stitched to your own measurements. Good when you want your fit, for daily wear or a wedding.</p>
+    <ul><li>Tell us what you want made</li><li>We take your measurements</li><li>Collect it when it is stitched</li></ul>
+  </div></div>
+</div></div></section>
+
+<section class="grey band" id="clothes"><div class="in">
+  <h2>From everyday shirts to wedding sherwanis</h2>
+  <p class="sub">Kurtis, lehengas, coats, pants and more, for men and women. Buy ready-made, or get it stitched in your size.</p>
+  <div class="bar"><span id="filters" data-live style="display:contents"></span>
+    <button class="arrow" type="button" data-step="-1" aria-label="Previous"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3M9 4L3 10L9 16" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button class="arrow" type="button" data-step="1" aria-label="Next" style="margin-left:0"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10H17M11 4L17 10L11 16" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+  <ul class="goods" id="goods" data-live></ul>
+  <p class="also">We also stitch safari suits. Photos show examples, so visit the shop to see what we have now.</p>
+</div></section>
+
+<div class="tape" aria-hidden="true"></div>
+<section class="blush band" id="plan"><div class="in">
+  <h2>Plan your outfit</h2>
+  <p class="lead">Pick a garment and a colour, then tap a measurement to see where the tape goes. Show us your choice in the shop.</p>
+  <div class="plan">
+    <div class="stage" data-live aria-live="polite">
+      <svg id="p-art" viewBox="0 0 240 300" aria-hidden="true"></svg>
+      <h3 id="p-name"></h3><p id="p-tip"></p>
+    </div>
+    <div class="picks">
+      <div class="pick"><h3 id="p1">Garment</h3><ul id="p-garment" data-live aria-labelledby="p1"></ul></div>
+      <div class="pick"><h3 id="p2">Colour</h3><ul id="p-colour" data-live aria-labelledby="p2"></ul></div>
+      <div class="pick"><h3 id="p3">Measurements we take</h3><ul id="p-measure" data-live aria-labelledby="p3"></ul></div>
+      <div class="ask"><p class="fine">Colours here only help you decide. Real cloth will look a little different.</p><a class="btn" href="tel:+918979028765">Call 89790 28765</a></div>
+    </div>
+  </div>
+</div></section>
+
+<section aria-labelledby="days"><div class="band" style="padding-bottom:28px"><div class="in"><h2 id="days">Clothes for every day and every occasion</h2></div></div>
+  <div class="days">
+    <div class="day"><img src="photos/daily.webp" width="760" height="1140" loading="lazy" alt="Man in a teal shirt and grey pants" style="object-position:50% 20%"><h3>Daily wear</h3><p>Shirts, pants and pyjamas that are easy to wear all day.</p></div>
+    <div class="day"><img src="photos/office.webp" width="760" height="1140" loading="lazy" alt="Man in a black blazer and white shirt" style="object-position:50% 30%"><h3>Office</h3><p>A coat, shirt and pant that fit well at the shoulder and waist.</p></div>
+    <div class="day"><img src="photos/festival.webp" width="760" height="950" loading="lazy" alt="Man in an orange kurta and patterned waistcoat" style="object-position:50% 0"><h3>Festivals</h3><p>Kurtis, salwars and waistcoats in the colours you like.</p></div>
+    <div class="day"><img src="photos/wedding.webp" width="760" height="1140" loading="lazy" alt="Woman in a deep red lehenga" style="object-position:50% 20%"><h3>Weddings</h3><p>Sherwanis and lehengas. Come early, so there is time for stitching.</p></div>
+  </div>
+</section>
+
+<section class="red band" id="how"><div class="in">
+  <h2>How a tailored order works</h2>
+  <ol class="steps">
+    <li><img src="photos/measure.webp" width="760" height="507" loading="lazy" alt="A tape measure held along a man's back"><h3>Measure</h3><p>We write down your sizes and what you want made, and give you a receipt.</p></li>
+    <li><img src="photos/cut.webp" style="object-position:50% 62%" width="760" height="1140" loading="lazy" alt="Scissors cutting dark cloth along a chalk line"><h3>Cut</h3><p>The cutter marks and cuts the cloth to your sizes.</p></li>
+    <li><img src="photos/sew.webp" width="760" height="507" loading="lazy" alt="A black sewing machine with red thread"><h3>Sew</h3><p>The tailor stitches the pieces together and finishes them.</p></li>
+    <li><img src="photos/collect.webp" style="object-position:50% 45%" width="760" height="1140" loading="lazy" alt="A person carrying a stack of folded clothes"><h3>Collect</h3><p>Bring your receipt to the shop and take your clothes home.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Make your clothes last longer</h2>
+  <ul class="care">
+    <li><svg viewBox="0 0 104 104" aria-hidden="true"><path d="M10 42H94L84 90Q83 96 76 96H28Q21 96 20 90Z" fill="#d9161e"/><path d="M74 42H94L84 90Q83 96 76 96H66Z" fill="#8f0b14"/><path d="M14 42Q24 30 34 42T54 42T74 42T90 42V54H15Z" fill="#8fc1ea"/><circle cx="36" cy="26" r="9" fill="#cfe2f1"/><circle cx="56" cy="16" r="6" fill="#cfe2f1"/><circle cx="66" cy="30" r="5" fill="#cfe2f1"/></svg><h3>Wash new clothes alone</h3><p>Dark and bright colours can bleed in the first wash. Use cold water.</p></li>
+    <li><svg viewBox="0 0 104 104" aria-hidden="true"><path d="M4 26Q52 38 100 26" stroke="#26090c" stroke-width="3" fill="none"/><path d="M30 32L18 40L24 56L32 52V94H72V52L80 56L86 40L74 32Q52 48 30 32Z" fill="#8fc1ea"/><path d="M62 38Q70 36 74 32L86 40L80 56L72 52V94H60Z" fill="#6fa6d4"/><path d="M34 22V40M70 22V40" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/></svg><h3>Dry in the shade</h3><p>Strong sun fades colour. Turn clothes inside out before hanging them.</p></li>
+    <li><svg viewBox="0 0 104 104" aria-hidden="true"><path d="M8 80Q12 44 50 40H84L96 80Z" fill="#d9161e"/><path d="M76 40H84L96 80H84Z" fill="#8f0b14"/><path d="M36 42Q40 18 62 18H78Q86 18 86 26V40" stroke="#26090c" stroke-width="8" fill="none"/><path d="M6 80H98V90H6Z" fill="#26090c"/><circle cx="54" cy="60" r="8" fill="#ffd23f"/></svg><h3>Iron with care</h3><p>Start with low heat. Put a thin cloth over fancy work before you iron.</p></li>
+    <li><svg viewBox="0 0 104 104" aria-hidden="true"><path d="M52 34V28C52 20 64 20 64 12C64 3 48 2 47 12" stroke="#26090c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M52 32L98 66Q102 74 92 74H12Q2 74 6 66Z" fill="#ffd23f"/><path d="M52 46L78 64H26Z" fill="#fff"/><path d="M52 32L98 66Q102 74 92 74H80Z" fill="#e0ae14"/></svg><h3>Hang heavy clothes</h3><p>Keep coats and sherwanis on a wide hanger, so the shoulders hold their shape.</p></li>
+  </ul>
+</div></section>
+
+<section class="grey band"><div class="in split">
+  <h2>Good to know before you order</h2>
+  <dl class="know">
+    <div><dt>Keep your receipt</dt><dd>Clothes are handed over only when you show it.</dd></div>
+    <div><dt>Collect within 30 days</dt><dd>After 30 days the shop is not responsible for clothes left behind.</dd></div>
+    <div><dt>Power cuts can cause delay</dt><dd>If there is no electricity, your order may take longer.</dd></div>
+    <div><dt>Some cloth shrinks or pills</dt><dd>We cannot guarantee against shrinking or lint on the fabric.</dd></div>
+    <div><dt>Sold items are not returned</dt><dd>Check size and colour before you buy.</dd></div>
+  </dl>
+</div></section>
+
+<section class="blush band" id="faq"><div class="in split">
+  <h2>Questions people ask</h2>
+  <div class="faq">
+    <details open><summary>Can I buy clothes without getting anything stitched?</summary><p>Yes. Ready-made clothes are in the shop. Choose one, check the size and take it home.</p></details>
+    <details><summary>Do you stitch for women too?</summary><p>Yes. We stitch kurtis, salwars, lehengas, blazers, shirts, pants and more for women.</p></details>
+    <details><summary>How long does stitching take?</summary><p>It depends on the garment and how many orders are ahead of yours. Ask for the date when you place the order.</p></details>
+    <details><summary>How much does stitching cost?</summary><p>The price depends on what you want made. Call us or ask in the shop before you order.</p></details>
+    <details><summary>Will you measure me again next time?</summary><p>We keep your last sizes with your name and phone number, so we can use them again. Tell us if your fit has changed.</p></details>
+    <details><summary>What should I bring?</summary><p>For a new order, bring a garment that already fits you well, if you have one. To collect an order, bring your receipt.</p></details>
+  </div>
+</div></section>
+
+<section class="ink band" id="visit"><div class="in visit">
+  <div>
+    <h2>Come to the shop</h2>
+    <address>Roxy Tailor<br>Laksar Road, Landhaura<br>Roorkee</address>
+    <div class="acts"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Roxy+Tailor+Laksar+Road+Landhaura+Roorkee">Open in Google Maps</a></div>
+  </div>
+  <div>
+    <a class="tel" href="tel:+918979028765">89790 28765</a>
+    <p class="note">Call to ask about sizes, stitching time and today's opening hours.</p>
+    </div>
+</div></section>
+</main>
+
+<footer><div class="in"><p>Ready-made and tailored clothes in Landhaura</p><a href="#ways">What we sell</a><a href="#clothes">Clothes</a><a href="#plan">Plan an outfit</a><a href="#how">How it works</a><a href="#faq">Questions</a></div></footer>
+<div class="quick"><a class="btn" href="tel:+918979028765">Call shop</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Roxy+Tailor+Laksar+Road+Landhaura+Roorkee">Directions</a></div>
+
+<script src="translations.js"></script>
+<script>
+{
+  // Garment drawings on a 240 x 300 board, centred on x = 120. c = cloth, t = trim colour, m = small embroidered motifs.
+  const INK = '#26090c';
+  const flip = d => `<g transform="matrix(-1 0 0 1 240 0)">${d}</g>`;
+  const both = d => d + flip(d);
+  const line = (d, o = .3, w = 1.3, dash = '') => `<path d="${d}" fill="none" stroke="${INK}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dash && `stroke-dasharray="${dash}"`}/>`;
+  const seam = d => line(d, .4, .9, '3 2.4');
+  const fold = d => line(d, .13, 3.2);
+  const dark = (d, o) => `<path d="${d}" fill="${INK}" fill-opacity="${o}"/>`;
+  // A piece of cloth: colour, optional motifs, soft shading, thin outline.
+  const cloth = (d, c, m) => `<path d="${d}" fill="${c}"/>${m ? `<path d="${d}" fill="${m}"/>` : ''}<path d="${d}" fill="url(#shade)"/>` + line(d, .5, 1.2);
+  const band = (d, t) => `<path d="${d}" fill="${t}"/><path d="${d}" fill="url(#zari)"/>` + line(d, .4, .9);
+  const btns = (x, ys, f, r = 2.6) => ys.map(y => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${INK}" stroke-opacity=".55" stroke-width=".9"/><circle cx="${x - .8}" cy="${y - .8}" r="${r * .3}" fill="#fff" fill-opacity=".8"/>`).join('');
+  const hook = '<path d="M120 32V25C120 19 129 19 129 11A9 9 0 0 0 111 11" fill="none" stroke="#77706d" stroke-width="2.6" stroke-linecap="round"/>';
+  const hanger = hook + '<path d="M120 30C114 30 84 46 70 57Q66 63 74 62L120 46L166 62Q174 63 170 57C156 46 126 30 120 30Z" fill="#b9824f" stroke="#26090c" stroke-opacity=".5"/>';
+  const clips = hook + '<path d="M76 27H164" stroke="#b9824f" stroke-width="6" stroke-linecap="round"/>' + both('<path d="M88 22H98V42H88Z" fill="#8b8480" stroke="#26090c" stroke-opacity=".5"/>');
+  const arm = 'M70 57C52 63 45 86 41 114L29 200Q41 208 55 205L75 130C81 102 80 76 70 57Z';
+  const cuffAt = 'M30.500 189L28 207Q41 214 54.500 211L58.500 194Q44 197 30.500 189Z';
+  const armFolds = fold('M56 92C54 112 50 132 46 150') + line('M70 122L58 128M72 132L62 135', .22, 1.4);
+  const legs = (half, c, extra = '') => both(cloth(half, c) + extra);
+  const suit = (c, t, { panel, lapel, under, on, ys, top }) => {
+    const side = cloth(panel, c) + fold('M88 128C92 152 90 176 86 214') + line('M92 118C96 142 95 168 92 180', .25, 1) + cloth('M80 180L108 184V193L80 190Z', c) + cloth(lapel, c) + dark(lapel, .1);
+    return hanger + both(cloth(arm, c) + armFolds + btns(51, [190, 197], t, 1.7)) + under + (top === 'left' ? flip(side) + side : side + flip(side))
+      + cloth('M142 113L161 109V115L142 119Z', c) + btns(120, ys, t, 3.2) + (on ?? '');
+  };
+  const art = {
+    Shirt: ({ c }) => {
+      const body = 'M100 45L67 58C73 78 75 96 74 114C77 150 75 190 71 224C84 240 104 240 120 232C136 240 156 240 169 224C165 190 163 150 166 114C165 96 167 78 173 58L140 45Q120 62 100 45Z';
+      return hanger + both(cloth(arm, c) + armFolds + cloth(cuffAt, c) + btns(50, [203], '#f7f2ea', 1.7)) + cloth(body, c) + dark('M100 45Q120 36 140 45Q120 64 100 45Z', .35)
+        + both(line('M70 60C76 80 78 98 77 114', .28, 1) + fold('M84 120C90 150 86 182 88 212') + fold('M100 150C98 176 102 196 100 220') + seam('M76 218C88 231 104 232 118 226'))
+        + `<path d="M113 58H127V234L120 232L113 234Z" fill="${c}"/>` + line('M113 60V234M127 60V234', .35, 1) + btns(120, [80, 106, 132, 158, 184, 210], '#f7f2ea')
+        + cloth('M136 104H160V130L148 137L136 130Z', c) + seam('M138 110H158')
+        + both(cloth('M101 37L93 49L102 75L120 58C111 55 103 47 101 37Z', c) + seam('M97 50L104 70L115 59'));
+    },
+    Pant: ({ c }) => clips + legs('M84 40C78 72 76 112 78 160L81 282Q96 286 111 282L119 122L120 112V40Z', c, line('M97 48C94 110 94 190 96 280', .35, 1.1) + fold('M112 118C104 122 98 124 88 124') + fold('M108 104C102 110 96 112 90 112') + line('M84 52C88 62 86 72 80 82', .45, 1.3) + seam('M82 275Q96 279 110 275'))
+      + cloth('M83 36H157V49H83Z', c) + [92, 106, 131, 145].map(x => cloth(`M${x} 34H${x + 4}V52H${x}Z`, c)).join('') + line('M120 49V96Q130 92 131 78V49', .4, 1.1) + btns(120, [42.500], '#d8cfc6', 2.8),
+    Coat: ({ c, t }) => suit(c, t, {
+      panel: 'M99 44L66 58C72 78 75 96 74 114C80 146 76 190 71 232Q88 242 110 238Q121 226 123 154L121 146Z', lapel: 'M99 43L89 50L80 82L93 88L85 96L121 148L107 84Z',
+      under: '<path d="M99 44Q120 34 141 44L121 152Z" fill="#fbf8f4"/>' + both('<path d="M102 38L98 48L108 68L120 55C112 53 105 46 102 38Z" fill="#fff" stroke="#26090c" stroke-opacity=".35"/>') + '<path d="M115 56H125L127 66L123 70L128 128L120 146L112 128L117 70L113 66Z" fill="#8f1d22" stroke="#26090c" stroke-opacity=".5"/><path d="M114 92L126 84M113 108L127 99M113 124L128 114" stroke="#e9c36b" stroke-width="1.800"/>',
+      ys: [160, 184], on: '<path d="M144 112L148 101L152 107L157 99L160 110Z" fill="#fff" stroke="#26090c" stroke-opacity=".4"/>'
+    }),
+    Blazer: ({ c, t }) => suit(c, t, {
+      panel: 'M99 44L69 57C75 76 77 94 77 112C86 136 87 150 84 164C78 186 72 206 69 222Q88 234 110 230Q122 218 123 160L121 152Z', lapel: 'M99 43L89 50L82 88L76 78L74 86L82 102L121 154L107 88Z',
+      under: '<path d="M99 44Q120 34 141 44L121 158Z" fill="#fbf3ee"/><path d="M103 62Q120 86 137 62" fill="none" stroke="#26090c" stroke-opacity=".35" stroke-width="1.300"/><path d="M99 44Q120 34 141 44L137 62Q120 86 103 62Z" fill="#e2c4ba"/>', ys: [166], top: 'left'
+    }),
+    Sherwani: ({ c, t, m }) => {
+      const body = 'M102 44L67 58C73 78 75 96 74 114C80 138 81 154 79 170C75 210 69 244 64 274Q92 284 120 282Q148 284 176 274C171 244 165 210 161 170C159 154 160 138 166 114C165 96 167 78 173 58L138 44Z';
+      return hanger + both(cloth(arm, c, m) + armFolds + band('M32 178L29 200Q41 208 55 205L61 183Q46 186 32 178Z', t)) + cloth(body, c, m)
+        + both(line('M70 60C76 80 78 98 77 114', .28, 1) + fold('M90 130C94 170 86 220 82 262') + fold('M104 186C102 220 100 244 98 270') + band('M66.500 260L64 274Q92 284 120 282V268Q92 270 66.500 260Z', t))
+        + band('M111 56H129V196H111Z', t) + line('M120 196V282', .6, 1.6) + band('M112 196L120 208L128 196Z', t)
+        + btns(120, [72, 92, 112, 132, 152, 172], '#fff3cf', 3.4) + band('M101 31Q120 40 139 31L141 47Q130 51 122 61H118Q110 51 99 47Z', t) + line('M120 38V60', .55, 1.3)
+        + cloth('M140 112L160 108V114L140 118Z', c) + '<path d="M143 111L147 98L152 105L157 96L159 109Z" fill="#a51d2a" stroke="#26090c" stroke-opacity=".4"/>';
+    },
+    Kurti: ({ c, t, m }) => {
+      const body = 'M97 45L71 57C76 76 78 94 78 112C84 130 85 144 83 158C77 196 65 236 57 264Q120 284 183 264C175 236 163 196 157 158C155 144 156 130 162 112C162 94 164 76 169 57L143 45Q139 78 120 80Q101 78 97 45Z';
+      return hanger + dark('M97 45Q120 36 143 45Q139 78 120 80Q101 78 97 45Z', .5)
+        + both(cloth('M73 56C55 62 49 84 45 108L37 152Q49 160 63 157L79 124C83 100 81 74 73 56Z', c, m) + fold('M59 86C57 104 54 120 50 136') + band('M39.500 139L37 152Q49 160 63 157L67.500 146Q53 148 39.500 139Z', t)) + cloth(body, c, m)
+        + both(fold('M92 134C96 170 86 214 78 256') + fold('M107 160C106 196 102 230 100 264') + band('M62 249L57 264Q88 274 120 274V260Q90 260 62 249Z', t) + line('M70 214L65 240', .5, 1.6))
+        + band('M97 45Q101 78 120 80Q139 78 143 45L152 49Q150 86 129 91V138L120 150L111 138V91Q90 86 88 49Z', t) + btns(120, [98, 111, 124], '#fff3cf', 2.500);
+    },
+    Salwar: ({ c, t, m }) => clips + legs('M86 40C62 82 50 140 58 190C63 222 78 240 82 258L80 284Q95 288 110 284L113 258C117 220 119 176 120 134V40Z', c,
+      fold('M94 52C76 100 72 160 88 236') + fold('M104 52C92 104 90 170 98 242') + fold('M113 60C108 120 106 180 106 236') + line('M84 250Q98 244 112 250', .3, 1.2) + `<path d="M80 284Q95 288 110 284L113 260Q98 265 82 260Z" fill="${m}"/>` + band('M81 266L80 284Q95 288 110 284L112 266Q97 271 81 266Z', t))
+      + cloth('M84 36H156V48H84Z', c) + line([90, 97, 104, 111, 129, 136, 143, 150].map(x => `M${x} 38V60`).join(''), .3, 1.2)
+      + line('M118 46C112 60 116 70 111 84M122 46C130 58 126 68 131 80', .7, 2.2) + btns(111, [87], t, 3) + btns(131, [83], t, 3),
+    Lehenga: ({ c, t, m }) => {
+      const skirt = 'M90 38H150C160 92 190 172 220 250Q196 266 170 270Q146 278 120 277Q94 278 70 270Q44 266 20 250C50 172 80 92 90 38Z';
+      return clips + cloth(skirt, c, m) + both([[116, 104], [108, 80], [100, 52]].map(([a, b]) => line(`M${a} 50C${a - 4} 120 ${b + 12} 200 ${b} ${b < 60 ? 262 : 271}`, .3, 1.2) + fold(`M${a - 3} 60C${a - 9} 130 ${b + 2} 200 ${b - 8} ${b < 60 ? 254 : 266}`)).join('')
+        + band('M28 230L20 250Q44 266 70 270Q94 278 120 277V256Q94 256 72 249Q48 244 28 230Z', t) + band('M35 212L32.500 218Q50 231 74 236Q96 243 120 243V237Q96 237 75 230Q52 225 35 212Z', t))
+        + band('M89 35H151L153 51Q120 55 87 51Z', t) + line('M146 50C150 66 144 74 148 88M150 50C158 64 154 72 159 82', .7, 1.8) + btns(148, [92], t, 4) + btns(159, [86], t, 4);
+    },
+    Waistcoat: ({ c, t }) => {
+      const side = cloth('M97 43L79 52C87 74 85 94 73 112C78 146 77 176 75 204L98 208L118 224L123 212V130Z', c) + fold('M90 126C94 154 92 176 90 200') + line('M98 124C101 150 100 172 98 206', .25, 1) + cloth('M82 172L108 176V184L82 181Z', c) + seam('M99 50L121 128');
+      return hanger + '<path d="M97 43Q120 34 143 43L161 52C153 74 155 94 167 112L164 190H76L73 112C85 94 87 74 79 52Z" fill="#6d4a4a"/>' + dark('M97 43Q120 34 143 43L122 140H118Z', .35) + line('M97 43Q120 54 143 43', .5, 1.2)
+        + side + flip(side) + cloth('M138 124L157 121V127L138 130Z', c) + btns(120, [140, 156, 172, 188, 204], t, 3);
+    },
+    Pyjama: ({ c }) => clips + legs('M84 40C70 80 64 132 65 182L68 280Q90 286 111 281L119 136L120 124V40Z', c, fold('M92 60C84 120 82 190 86 270') + fold('M106 66C102 120 98 180 98 268') + fold('M116 126C106 130 98 132 88 130') + seam('M69 272Q90 278 110 273'))
+      + cloth('M83 36H157V48H83Z', c) + line([89, 95, 101, 107, 113, 127, 133, 139, 145, 151].map(x => `M${x} 38V56`).join(''), .3, 1.1)
+      + '<path d="M118 43C106 52 104 64 112 64S120 50 120 43C120 50 122 64 129 62S134 50 122 43M119 46C114 66 116 80 111 96M121 46C127 62 124 78 129 90" fill="none" stroke="#26090c" stroke-opacity=".55" stroke-width="3.800" stroke-linecap="round"/><path d="M118 43C106 52 104 64 112 64S120 50 120 43C120 50 122 64 129 62S134 50 122 43M119 46C114 66 116 80 111 96M121 46C127 62 124 78 129 90" fill="none" stroke="#fffaf2" stroke-width="2.200" stroke-linecap="round"/>',
+    Jacket: ({ c }) => {
+      const rib = d => cloth(d, c) + dark(d, .2) + `<path d="${d}" fill="url(#rib)"/>`;
+      return hanger + both(cloth('M70 57C48 62 38 88 35 116L29 192Q42 200 58 197L77 132C82 102 80 76 70 57Z', c) + armFolds + line('M48 160L60 164M44 172L58 176', .22, 1.4) + rib('M31 190L32 208Q42 213 53 211L57 195Q43 197 31 190Z')) + dark('M98 45Q120 34 142 45L120 66Z', .5)
+        + cloth('M98 45L67 58C73 78 74 96 72 114L67 196Q70 206 80 206H160Q170 206 173 196L168 114C166 96 167 78 173 58L142 45L120 60Z', c)
+        + both(line('M70 60C76 80 77 98 75 114', .28, 1) + fold('M84 126C88 150 82 176 80 196') + fold('M102 150C104 170 100 184 100 200') + line('M84 150L96 184', .65, 3) + seam('M88 148L100 182')) + rib('M77 204H163L161 224H79Z')
+        + `<path d="M116 58H124V224H116Z" fill="#cfc8c2" stroke="${INK}" stroke-opacity=".5" stroke-width=".8"/><path d="M120 58V224" stroke="${INK}" stroke-width="4" stroke-dasharray="1.300 1.500"/><path d="M117 70H123V84L120 88L117 84Z" fill="#8b8480" stroke="${INK}" stroke-width=".8"/>`
+        + both(rib('M100 34Q110 41 119 42V62Q106 57 95 47Z'));
+    }
+  };
+  // Same colour names as the shop app. Each: cloth, trim, and the swatch where it is a pattern.
+  const colours = {
+    Black: ['#2d2b32', '#d8b056'], White: ['#fffdfa', '#cf9f45'], Blue: ['#2d5ba8', '#e2bd62'], Cream: ['#f4e6c6', '#b98a34'],
+    Mustard: ['#d6981f', '#8f1d22'], Brown: ['#7b4b2d', '#dcb25c'], Pink: ['#dc5b90', '#f0cc78'], Green: ['#23804e', '#e2bd62'],
+    Check: ['url(#chk)', '#a51d2a', 'repeating-linear-gradient(0deg,#214a8f88 0 3px,transparent 3px 8px),repeating-linear-gradient(90deg,#214a8f88 0 3px,#dbe7f5 3px 8px)'],
+    Stripes: ['url(#str)', '#8f1d22', 'repeating-linear-gradient(90deg,#8f0b14 0 2px,#f7dcd8 2px 7px)']
+  };
+  const defs = `<defs>
+    <linearGradient id="shade"><stop offset="0" stop-color="#26090c" stop-opacity=".26"/><stop offset=".22" stop-color="#26090c" stop-opacity=".02"/><stop offset=".38" stop-color="#fff" stop-opacity=".16"/><stop offset=".62" stop-color="#26090c" stop-opacity=".02"/><stop offset="1" stop-color="#26090c" stop-opacity=".3"/></linearGradient>
+    <pattern id="zari" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M4 .8L7.200 4L4 7.200L.8 4Z" fill="none" stroke="#fff" stroke-opacity=".55"/><circle cx="4" cy="4" r="1.100" fill="#26090c" fill-opacity=".55"/></pattern>
+    <pattern id="rib" width="4" height="10" patternUnits="userSpaceOnUse"><path d="M1 0V10" stroke="#26090c" stroke-opacity=".4"/></pattern>
+    <pattern id="chk" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0H16V16H0Z" fill="#dbe7f5"/><path d="M0 0H5V16H0ZM0 0H16V5H0Z" fill="#214a8f" fill-opacity=".5"/><path d="M10.500 0V16M0 10.500H16" stroke="#a51d2a" stroke-opacity=".5"/></pattern>
+    <pattern id="str" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M0 0H11V11H0Z" fill="#fbeae6"/><path d="M0 0H2.500V11H0Z" fill="#8f0b14"/></pattern>
+    ${Object.entries(colours).map(([name, [, t]]) => `<pattern id="m-${name}" width="22" height="26" patternUnits="userSpaceOnUse"><g fill="${t}" fill-opacity=".85"><path d="M5.500 2.500C8 5.500 8 8 5.500 9.500C3 8 3 5.500 5.500 2.500Z"/><circle cx="2" cy="9" r=".9"/><circle cx="9" cy="9" r=".9"/><path d="M16.500 15.500C19 18.500 19 21 16.500 22.500C14 21 14 18.500 16.500 15.500Z"/><circle cx="13" cy="22" r=".9"/><circle cx="20" cy="22" r=".9"/></g></pattern>`).join('')}
+  </defs>`;
+  // Where the tape lies for each measurement, following the fields in the shop app.
+  const chest = 'M75 114Q120 126 165 114', waist = 'M77 158Q120 169 163 158';
+  const top = { Shoulder: 'M67 59Q120 47 173 59', Sleeve: 'M172 57C189 63 196 86 200 114L212 204' };
+  const tapes = {
+    Shirt: { Chest: chest, Waist: waist, ...top, Length: 'M133 47V235', Neck: 'M99 46Q120 70 141 46', Bicep: 'M43 108Q58 120 79 114' },
+    Pant: { Waist: 'M83 43H157', Hip: 'M79 84Q120 93 161 84', Thigh: 'M77 134Q97 142 118 134', Knee: 'M79 192Q97 200 115 192', Inseam: 'M121 118L129 280', Outseam: 'M157 40C163 72 165 112 163 160L160 280', Bottom: 'M81 278Q96 283 111 278' },
+    Coat: { Chest: chest, Waist: waist, ...top, Length: 'M137 47V238', 'Back width': 'M75 88Q120 97 165 88' },
+    Sherwani: { Chest: chest, Waist: 'M80 160Q120 171 160 160', ...top, Length: 'M139 47V279', Collar: 'M99 43Q120 58 141 43', Bicep: 'M43 108Q58 120 79 114' },
+    Kurti: { Bust: 'M78 112Q120 124 162 112', Waist: 'M84 150Q120 160 156 150', Hip: 'M76 192Q120 205 164 192', Shoulder: 'M71 57Q120 46 169 57', Sleeve: 'M168 56C185 62 191 84 195 108L203 154', Length: 'M146 47V270', Slit: 'M71 216L58 262' },
+    Salwar: { Waist: 'M84 42H156', Hip: 'M68 84Q120 95 172 84', Thigh: 'M56 146Q88 156 119 146', Inseam: 'M121 136L129 282', Bottom: 'M80 278Q95 283 111 278' },
+    Lehenga: { Waist: 'M88 43Q120 47 152 43', Hip: 'M81 88Q120 98 159 88', Length: 'M120 38V276', Flare: 'M23 246Q46 262 70 266Q94 274 120 273Q146 274 170 266Q194 262 217 246' },
+    Waistcoat: { Chest: 'M74 116Q120 128 166 116', Waist: 'M77 164Q120 175 163 164', Shoulder: 'M80 52Q120 40 160 52', Length: 'M146 46V208' },
+    Pyjama: { Waist: 'M83 42H157', Hip: 'M75 82Q120 92 165 82', Thigh: 'M66 140Q92 149 118 140', Inseam: 'M121 130L129 279', Bottom: 'M68 276Q90 282 111 277' },
+    Jacket: { Chest: chest, Waist: 'M71 162Q120 173 169 162', ...top, Length: 'M136 50V223' },
+    Blazer: { Bust: 'M77 112Q120 124 163 112', Waist: 'M85 154Q120 164 155 154', ...top, Length: 'M137 47V230' }
+  };
+  const tips = {
+    Chest: 'Around the fullest part of the chest.', Bust: 'Around the fullest part of the bust.', Waist: 'Around the waist, where the garment will sit.',
+    Shoulder: 'Across the back, from one shoulder edge to the other.', Sleeve: 'From the shoulder edge down to where the sleeve should end.',
+    Length: 'From the top down to where you want it to end.', Neck: 'Around the base of the neck.', Collar: 'Around the neck, where the collar will sit.',
+    Bicep: 'Around the widest part of the upper arm.', 'Back width': 'Across the back, from arm to arm.', Hip: 'Around the fullest part of the hips.',
+    Slit: 'From the bottom edge up to where the side opening starts.', Thigh: 'Around the widest part of the thigh.', Knee: 'Around the knee.',
+    Inseam: 'Along the inside of the leg, down to the ankle.', Outseam: 'Along the outside of the leg, from waist to ankle.',
+    Bottom: 'The opening at the end of the leg.', Flare: 'All the way around the bottom edge.'
+  };
+  const tape = d => `<g fill="none" class="lie"><path d="${d}" stroke="#26090c" stroke-width="12"/><path d="${d}" stroke="#ffd23f" stroke-width="10"/><path d="${d}" stroke="#26090c" stroke-width="5" stroke-dasharray="1.200 5"/></g>`;
+  const paint = (name, colour, measure) => art[name]({ c: colours[colour][0], t: colours[colour][1], m: `url(#m-${colour})` }) + (measure ? tape(tapes[name][measure]) : '');
+  const pic = (...what) => `<svg viewBox="0 0 240 300" aria-hidden="true">${paint(...what)}</svg>`;
+  const swatch = colour => `<i style="background-image:${colours[colour][2] ?? `linear-gradient(${colours[colour][0]},${colours[colour][0]})`}"></i>`;
+
+  // Sliding row of garments. on: colour the planner opens with. at: which part of the photo to keep in view.
+  const goods = [
+    { name: 'Shirt', who: 'mw', on: 'Blue', at: '68% 50%' },
+    { name: 'Kurti', who: 'w', on: 'Mustard' },
+    { name: 'Sherwani', who: 'mw', on: 'Cream' },
+    { name: 'Lehenga', who: 'w', on: 'Pink' },
+    { name: 'Coat', who: 'm', on: 'Black', at: '50% 15%' },
+    { name: 'Salwar', who: 'w', on: 'Green' },
+    { name: 'Waistcoat', who: 'mw', on: 'Blue', at: '50% 65%' },
+    { name: 'Pant', who: 'mw', on: 'Brown', at: '50% 60%' },
+    { name: 'Blazer', who: 'w', on: 'Pink' },
+    { name: 'Jacket', who: 'mw', on: 'Green', at: '50% 20%' },
+    { name: 'Pyjama', who: 'mw', on: 'White', at: '50% 20%' }
+  ];
+  const people = { m: 'For men', w: 'For women', mw: 'For men and women' };
+  let filter = 'All';
+  const now = { garment: 'Sherwani', colour: 'Green', measure: 'Chest' };
+  const el = id => document.getElementById(id);
+  const say = en => TRANSLATIONS[document.documentElement.lang]?.[en] ?? en;
+  const row = (kind, names) => {
+    el(`p-${kind}`).innerHTML = names.map(name => {
+      const dot = kind === 'colour' ? swatch(name) : kind === 'garment' ? pic(name, now.colour) : '';
+      return `<li><button type="button" data-kind="${kind}" data-name="${name}" aria-pressed="${now[kind] === name}">${dot}${say(name)}</button></li>`;
+    }).join('');
+  };
+  const draw = () => {
+    const lines = tapes[now.garment];
+    if (!lines[now.measure]) now.measure = Object.keys(lines)[0];
+    el('p-art').innerHTML = '<path d="M-900 3H1100" stroke="#26090c" stroke-width="5"/>' + paint(now.garment, now.colour, now.measure);
+    // Hindi colour words change ending for feminine garments: हरा कोट, हरी शर्ट.
+    const she = document.documentElement.lang === 'hi' && !['Coat', 'Lehenga', 'Pyjama', 'Blazer'].includes(now.garment);
+    el('p-name').textContent = `${she ? say(now.colour).replace(/ा$/, 'ी') : say(now.colour)} ${say(now.garment)}`;
+    el('p-tip').textContent = `${say(now.measure)}: ${say(tips[now.measure])}`;
+    row('garment', Object.keys(tapes));
+    row('colour', Object.keys(colours));
+    row('measure', Object.keys(lines));
+  };
+  el('plan').addEventListener('click', e => {
+    const b = e.target.closest('button[data-kind]');
+    if (!b) return;
+    const { kind, name } = b.dataset;
+    now[kind] = name;
+    draw();
+    el('plan').querySelector(`[data-kind="${kind}"][data-name="${name}"]`).focus({ preventScroll: true });
+  });
+  const showGoods = () => {
+    el('filters').innerHTML = ['All', 'Men', 'Women'].map(f => `<button type="button" data-filter="${f}" aria-pressed="${f === filter}">${say(f)}</button>`).join('');
+    el('goods').innerHTML = (filter === 'All' ? goods : goods.filter(g => g.who.includes(filter[0].toLowerCase())).sort((a, b) => a.who.length - b.who.length)).map(g => `<li>
+      <div class="pic"><img src="photos/${g.name.toLowerCase()}.webp" loading="lazy" alt="" style="object-position:${g.at ?? '50% 50%'}"></div>
+      <h3>${say(g.name)}</h3><p>${say(people[g.who])}</p>
+      <button class="more" type="button" data-plan="${g.name}">${say('See measurements')}</button></li>`).join('');
+  };
+  const showCats = () => el('cats').innerHTML = [['Shirt', 'Blue'], ['Pant', 'Brown'], ['Coat', 'Black'], ['Sherwani', 'Cream'], ['Waistcoat', 'Green'], ['Kurti', 'Mustard'], ['Salwar', 'Blue'], ['Lehenga', 'Pink']]
+    .map(([name, colour]) => `<li><button type="button" data-plan="${name}" data-colour="${colour}">${pic(name, colour)}${say(name)}</button></li>`).join('');
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { filter: f, plan, colour, step } = b.dataset;
+    if (f) {
+      filter = f;
+      showGoods();
+      el('goods').scrollLeft = 0;
+      document.querySelector(`[data-filter="${f}"]`).focus({ preventScroll: true });
+    } else if (plan) {
+      now.garment = plan;
+      now.colour = colour ?? goods.find(g => g.name === plan).on;
+      draw();
+      el('plan').scrollIntoView();
+    } else if (step) {
+      el('goods').scrollBy({ left: step * el('goods').clientWidth * .75, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  });
+  // Cloth patterns are shared by every drawing on the page.
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${defs}</svg>`);
+  document.addEventListener('languagechange', () => { draw(); showGoods(); showCats(); });
+}
+{
+  // Remember every piece of English text once, then swap it when the language changes.
+  const root = document.documentElement;
+  const buttons = [...document.querySelectorAll('.langs button')];
+  const keep = new Set(['Roxy Tailor', '89790 28765']);
+  const parts = [];
+  const add = (en, set) => parts.push({ en: en.replace(/\s+/g, ' ').trim(), set });
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    if (node.data.trim() && !node.parentElement.closest('.langs button,script,[data-live]')) add(node.data, t => node.data = t);
+  }
+  document.querySelectorAll('[aria-label]').forEach(el => add(el.getAttribute('aria-label'), t => el.setAttribute('aria-label', t)));
+  document.querySelectorAll('img[alt]:not([alt=""])').forEach(img => { if (!img.closest('[data-live]')) add(img.alt, t => img.alt = t); });
+  const about = document.querySelector('meta[name=description]');
+  add(about.content, t => about.content = t);
+  add(document.title, t => document.title = t);
+
+  const show = lang => {
+    const words = TRANSLATIONS[lang];
+    root.lang = lang;
+    for (const { en, set } of parts) {
+      if (words && !words[en] && !keep.has(en)) console.warn(`No ${lang} translation: ${en}`);
+      set(words?.[en] ?? en);
+    }
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.lang === lang));
+    document.dispatchEvent(new Event('languagechange'));
+  };
+  const known = lang => buttons.some(b => b.lang === lang) ? lang : null;
+  const saved = () => { try { return localStorage.getItem('lang'); } catch { return null; } };
+  buttons.forEach(b => b.addEventListener('click', () => {
+    show(b.lang);
+    try { localStorage.setItem('lang', b.lang); } catch { /* storage blocked: choice lasts for this visit */ }
+    const url = new URL(location);
+    url.searchParams.set('lang', b.lang);
+    try { history.replaceState(null, '', url); } catch { /* opened as a local file */ }
+  }));
+  // Order: ?lang= in the link, last choice, phone or browser language, English.
+  show(known(new URLSearchParams(location.search).get('lang')) || known(saved())
+    || navigator.languages.map(l => known(l.slice(0, 2))).find(Boolean) || 'en');
+}
+</script>
+</body>
+</html>
