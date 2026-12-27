@@ -330,6 +330,10 @@ export function writeStaffJobsLocal(id: string, jobs: Cloth["staffJobs"]) {
   return updateClothLocal(id, applyLegacyPayColumns(jobs));
 }
 
+export function updateClothColorLocal(ids: string[], fabricColor: string) {
+  for (const id of ids) updateClothLocal(id, { fabricColor });
+}
+
 export function updateClothCustomerPhoneLocal(ids: string[], customerPhone: string) {
   for (const id of ids) updateClothLocal(id, { customerPhone });
 }

@@ -2,6 +2,7 @@ import type { Cloth } from '../types';
 import { summarizePayments } from './payments';
 import { calendarDayFromIso } from './shop-work';
 import { clothBillName, generateOrderCode } from './utils';
+import { formatColors, parseColors } from './colors';
 
 /** Groups cloths registered together (same batch, or same customer/date/notes/pay for older rows). */
 export function customerOrderKey(cloth: Cloth): string {
@@ -256,6 +257,7 @@ export function summarizeCustomerOrder(cloths: Cloth[]) {
       givenDate: null as string | null,
       deliveryDate: null as string | null,
       notes: '',
+      colors: '',
       orderCode: '',
       codes: [] as string[],
       pieceCount: 0,
@@ -280,6 +282,7 @@ export function summarizeCustomerOrder(cloths: Cloth[]) {
     givenDate: first.givenDate,
     deliveryDate: first.deliveryDate ?? null,
     notes: first.notes?.trim() ?? '',
+    colors: formatColors(cloths.flatMap((c) => parseColors(c.fabricColor))),
     orderCode,
     codes: [...new Set(cloths.map((c) => c.code))],
     pieceCount: cloths.length,

@@ -1,3 +1,5 @@
+import { ColorPicker } from '../components/ColorPicker';
+import { formatColors } from '../lib/colors';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, Circle, Package, Phone, Plus, Printer, Receipt, Search, Settings2, Trash2, UserCog } from 'lucide-react';
@@ -126,6 +128,7 @@ function totalPiecesFromItems(items: ClothLineItem[]) {
 const emptyForm = {
   customerName: '',
   customerPhone: '',
+  colors: [] as string[],
   notes: '',
   totalAmount: '',
   discountAmount: '',
@@ -908,7 +911,7 @@ export function OrdersPage() {
             garment: garmentDisplayLabel(item.sizing.garmentType, garmentType.label),
             garmentType: item.sizing.garmentType,
             gender: item.sizing.gender,
-            fabricColor: '',
+            fabricColor: formatColors(form.colors),
             size: sizeSummary,
             measurements: item.sizing.measurements,
             inGroup: item.sizing.inGroup,
@@ -1281,7 +1284,11 @@ export function OrdersPage() {
               )}
             </div>
           </div>
-          <p className="-mt-2 text-xs text-slate-500">
+          <ColorPicker
+            value={form.colors}
+            onChange={(colors) => setForm((prev) => ({ ...prev, colors }))}
+          />
+          <p className="text-xs text-slate-500">
             Type a mobile number and pick the person. The same number can have several family members with
             their own sizes. A new save always creates a new order.
           </p>

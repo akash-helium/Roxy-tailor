@@ -142,6 +142,7 @@ export function buildCustomerBillTicketLines(cloths: Cloth[], _printedAt = new D
     if (right) lines.push(`${STAFF_SIDES_PREFIX}${left}\t${right}`);
     else lines.push(left);
   });
+  if (summary.colors) lines.push(`Color - ${summary.colors}`);
   lines.push('-'.repeat(42));
   lines.push(`${STAFF_SIDES_PREFIX}Total Amount\t${formatCurrency(summary.totalBill - summary.totalDiscount)}`);
   lines.push(`${STAFF_SIDES_PREFIX}Advance\t${formatCurrency(summary.totalAdvance)}`);

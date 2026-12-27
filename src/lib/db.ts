@@ -587,6 +587,17 @@ export async function updateClothsCode(ids: string[], code: string) {
   return (data ?? []).map(mapCloth);
 }
 
+export async function updateClothColor(ids: string[], fabricColor: string) {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("cloths")
+    .update({ fabric_color: fabricColor })
+    .in("id", ids)
+    .select("*");
+  if (error) throw error;
+  return (data ?? []).map(mapCloth);
+}
+
 export async function updateClothCustomerPhone(ids: string[], customerPhone: string) {
   if (ids.length === 0) return [];
   const first = await supabase

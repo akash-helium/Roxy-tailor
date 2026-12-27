@@ -1,3 +1,5 @@
+import { ColorPicker } from "./ColorPicker";
+import { formatColors, parseColors } from "../lib/colors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Save, Plus, Trash2, X } from "lucide-react";
@@ -8,6 +10,7 @@ import {
   updateClothDates,
   updateClothMeasurements,
   updateClothNotes,
+  updateClothColor,
   updateClothCustomerPhone,
   adjustClothQuantity,
   writeStaffJobs,
@@ -253,6 +256,8 @@ function ClothManageEditor({
   const [cutterId, setCutterId] = useState(cloth.cutterId ?? "");
   const [tailorId, setTailorId] = useState(cloth.tailorId ?? "");
   const [notes, setNotes] = useState(cloth.notes ?? "");
+  const [colors, setColors] = useState<string[]>([]);
+  const [colorsDirty, setColorsDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState("1");
@@ -389,6 +394,8 @@ function ClothManageEditor({
       ),
     );
     setQtyDrafts(Object.fromEntries(lines.map((line) => [line.key, line.qty])));
+    setColors([...new Set(orderPieces.flatMap((item) => parseColors(item.fabricColor)))]);
+    setColorsDirty(false);
     const discount = orderPieces.reduce(
       (sum, item) => sum + (item.discountAmount ?? 0),
       0,
@@ -607,6 +614,13 @@ function ClothManageEditor({
         [...new Set(list.map((item) => item.id))],
         phoneResult.phone,
       );
+      // Only write colors the user actually changed, so untouched pieces keep their own.
+      if (colorsDirty) {
+        await updateClothColor(
+          [...new Set(list.map((item) => item.id))],
+          formatColors(colors),
+        );
+      }
       const removedIds = new Set<string>();
       for (const line of billLines) {
         const nextQty = qtyDrafts[line.key] ?? line.qty;
@@ -616,6 +630,9 @@ function ClothManageEditor({
           {
             ...(isActive ? cloth : line.pieces[0]!),
             customerPhone: phoneResult.phone,
+            fabricColor: colorsDirty
+              ? formatColors(colors)
+              : (isActive ? cloth : line.pieces[0]!).fabricColor,
             garment: isActive ? garmentLabel : line.pieces[0]!.garment,
             garmentType: isActive
               ? sizing.garmentType
@@ -799,6 +816,15 @@ function ClothManageEditor({
               onChange={(e) => onCustomerPhoneChange(e.target.value)}
               placeholder="9876543210"
             />
+            <div className="mt-3">
+              <ColorPicker
+                value={colors}
+                onChange={(next) => {
+                  setColors(next);
+                  setColorsDirty(true);
+                }}
+              />
+            </div>
           </div>
 
           {piecePicker ? <div className="mb-4">{piecePicker}</div> : null}

@@ -286,6 +286,10 @@ export function CustomerBillPrintSheet({
             ))}
           </div>
 
+          {summary.colors ? (
+            <p className="mt-2 text-sm font-medium text-ink">Color - {summary.colors}</p>
+          ) : null}
+
           <div className="mt-4 space-y-1 border-t border-ink pt-3 text-sm font-medium text-ink">
             <p className="flex justify-between gap-3">
               <span>Total Amount</span>

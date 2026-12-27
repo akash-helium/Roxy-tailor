@@ -264,6 +264,14 @@ export async function updateClothStaffPayments(
     : remote.updateClothStaffPayments(id, input);
 }
 
+export async function updateClothColor(ids: string[], fabricColor: string) {
+  if (ids.length === 0) return;
+  const mode = await resolveWriteStorageMode();
+  return mode === "local"
+    ? local.updateClothColorLocal(ids, fabricColor)
+    : remote.updateClothColor(ids, fabricColor);
+}
+
 export async function updateClothCustomerPhone(ids: string[], customerPhone: string) {
   if (ids.length === 0) return;
   const mode = await resolveWriteStorageMode();
