@@ -82,7 +82,7 @@ function slugify(value: string) {
     .replace(/^_+|_+$/g, '');
 }
 
-async function uniqueSlug(label: string, gender: GarmentGender, excludeDbId?: string) {
+async function uniqueSlug(label: string, gender: GarmentGender) {
   const userId = await resolveShopUserId();
   if (!userId) throw new Error('Shop user not configured');
 
@@ -98,7 +98,7 @@ async function uniqueSlug(label: string, gender: GarmentGender, excludeDbId?: st
       .eq('slug', candidate)
       .maybeSingle();
 
-    if (!data || (excludeDbId && data.id === excludeDbId)) return candidate;
+    if (!data) return candidate;
     candidate = `${base}_${suffix}`;
     suffix += 1;
   }
@@ -255,7 +255,6 @@ export async function updateGarmentType(
     label?: string;
     gender?: GarmentGender;
     fields?: Json;
-    slug?: string;
     staff_rates?: Record<string, number>;
   } = {};
 
@@ -265,10 +264,6 @@ export async function updateGarmentType(
     update.fields = packGarmentFields(nextFields, nextRates);
   }
   if (input.staffRates !== undefined) update.staff_rates = input.staffRates;
-
-  if (input.label && input.gender) {
-    update.slug = await uniqueSlug(input.label, input.gender, dbId);
-  }
 
   const { data, error } = await supabase
     .from('garment_types')

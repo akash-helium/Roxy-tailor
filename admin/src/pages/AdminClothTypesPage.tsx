@@ -187,6 +187,8 @@ export function AdminClothTypesPage() {
   const [addSizeDraft, setAddSizeDraft] = useState<SizeDraft>(emptySizeDraft());
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<SizeDraft>(emptySizeDraft());
+  const [renameDraft, setRenameDraft] = useState<string | null>(null);
+  const [genderDraft, setGenderDraft] = useState<GarmentGender>('male');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -206,6 +208,10 @@ export function AdminClothTypesPage() {
       ),
     );
   }, [selected?.id, selected?.staffRates, staffTypes]);
+
+  useEffect(() => {
+    setRenameDraft(null);
+  }, [selected?.id]);
 
   const setupNeeded = !dbBacked;
 
@@ -256,6 +262,36 @@ export function AdminClothTypesPage() {
       setSelectedId(created.id);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to add cloth type');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRename(event: FormEvent) {
+    event.preventDefault();
+    if (!selected?.dbId || renameDraft === null) return;
+    const label = renameDraft.trim();
+    if (!label) return;
+    const taken = catalog.some(
+      (item) =>
+        item.id !== selected.id &&
+        item.gender === genderDraft &&
+        item.label.trim().toLowerCase() === label.toLowerCase(),
+    );
+    if (taken) {
+      setActionError(`"${label}" already exists for ${GARMENT_GENDER_LABELS[genderDraft]}`);
+      return;
+    }
+
+    setBusy(true);
+    setActionError(null);
+    try {
+      // The type keeps its id when renamed, so existing orders stay linked to it.
+      await updateGarmentType(selected.dbId, { label, gender: genderDraft });
+      await reload();
+      setRenameDraft(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update cloth type');
     } finally {
       setBusy(false);
     }
@@ -569,9 +605,68 @@ export function AdminClothTypesPage() {
           {selected ? (
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold text-slate-900">{selected.label}</h3>
-                  <p className="text-sm text-slate-500">{GARMENT_GENDER_LABELS[selected.gender]}</p>
+                <div className="min-w-0 flex-1">
+                  {renameDraft === null ? (
+                    <div className="flex items-center gap-1">
+                      <h3 className="min-w-0 truncate text-lg font-bold text-slate-900">{selected.label}</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionError(null);
+                          setRenameDraft(selected.label);
+                          setGenderDraft(selected.gender);
+                        }}
+                        disabled={busy || !selected.dbId || setupNeeded}
+                        className="shrink-0 rounded-[8px] p-2 text-ink-muted hover:bg-paper hover:text-action disabled:opacity-50"
+                        aria-label={`Edit name and gender of ${selected.label}`}
+                        title="Edit name and gender"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleRename} className="mb-2 flex flex-wrap items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Input
+                          label="Cloth name"
+                          value={renameDraft}
+                          onChange={(event) => setRenameDraft(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') setRenameDraft(null);
+                          }}
+                          disabled={busy}
+                          autoFocus
+                          required
+                        />
+                      </div>
+                      <div className="w-32">
+                        <Select
+                          label="Gender"
+                          value={genderDraft}
+                          onChange={(event) => setGenderDraft(event.target.value as GarmentGender)}
+                          disabled={busy}
+                        >
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                        </Select>
+                      </div>
+                      <Button type="submit" disabled={busy || !renameDraft.trim()} className="rounded-lg px-4">
+                        Save
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => setRenameDraft(null)}
+                        className="rounded-lg px-4"
+                      >
+                        Cancel
+                      </Button>
+                    </form>
+                  )}
+                  {renameDraft === null && (
+                    <p className="text-sm text-slate-500">{GARMENT_GENDER_LABELS[selected.gender]}</p>
+                  )}
                 </div>
                 <button
                   type="button"
