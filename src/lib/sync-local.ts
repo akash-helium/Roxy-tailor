@@ -51,6 +51,7 @@ function clothRow(cloth: Cloth, userId: string) {
       staffJobs: cloth.staffJobs,
       customerPhone: cloth.customerPhone,
       packed: cloth.packed,
+      deliveredOn: cloth.deliveredOn,
     }),
     packed: cloth.packed,
     measurement_image: null,

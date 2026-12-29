@@ -90,6 +90,8 @@ export interface Cloth {
   cutterExpectedDate: string | null;
   tailorExpectedDate: string | null;
   packed: boolean;
+  /** Date the customer collected it (YYYY-MM-DD); empty until delivered. */
+  deliveredOn?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -97,6 +97,10 @@ export function orderIsComplete(cloths: Cloth[]) {
 
 export type OrderBoard = 'all' | 'pending' | 'done' | 'payments' | 'packed';
 
+export function orderIsDelivered(cloths: Cloth[]) {
+  return cloths.length > 0 && cloths.every((item) => Boolean(item.deliveredOn));
+}
+
 export function orderIsPacked(cloths: Cloth[]) {
   return cloths.length > 0 && cloths.every((item) => item.packed);
 }

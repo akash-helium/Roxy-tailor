@@ -2,8 +2,8 @@ import { ColorPicker } from '../components/ColorPicker';
 import { formatColors } from '../lib/colors';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, Circle, Package, Phone, Plus, Printer, Receipt, Search, Settings2, Trash2, UserCog } from 'lucide-react';
-import { assignCutter, assignStaffJob, assignTailor, deleteCloths, getStaffById, registerClothOrder, setClothDone, setClothsPacked } from '../lib/data';
+import { CheckCircle2, ChevronDown, Circle, Package, Phone, Plus, Printer, Receipt, Search, Settings2, Trash2, UserCog, Truck } from 'lucide-react';
+import { assignCutter, assignStaffJob, assignTailor, deleteCloths, getStaffById, registerClothOrder, setClothDone, setClothsDelivered, setClothsPacked } from '../lib/data';
 import { useClothList } from '../hooks/useClothList';
 import {
   CLOTH_FILTER_OPTIONS,
@@ -35,6 +35,7 @@ import {
   orderMatchesDeliveryDay,
   formatOrderDateRange,
   orderIsPacked,
+  orderIsDelivered,
   type OrderBoard,
 } from '../lib/customer-order';
 import { ClothManageSheet } from '../components/ClothManageSheet';
@@ -266,6 +267,9 @@ function ClothListItem({
 
   const isDone = cloth.status === 'completed';
   const packed = orderIsPacked(orderCloths);
+  const delivered = orderIsDelivered(orderCloths);
+  const [deliverBusy, setDeliverBusy] = useState(false);
+  const [deliverError, setDeliverError] = useState<string | null>(null);
 
   function cutterValue(piece: Cloth) {
     return assignDraft[piece.id]?.cutterId ?? piece.cutterId ?? '';
@@ -394,6 +398,22 @@ function ClothListItem({
     }
   }
 
+  async function handleToggleDelivered() {
+    setDeliverBusy(true);
+    setDeliverError(null);
+    try {
+      await setClothsDelivered(
+        orderCloths.map((piece) => piece.id),
+        delivered ? '' : todayDateString(),
+      );
+      await onAssigned();
+    } catch (err) {
+      setDeliverError(err instanceof Error ? err.message : 'Failed to update delivery');
+    } finally {
+      setDeliverBusy(false);
+    }
+  }
+
   async function handleToggleDone() {
     setDoneBusy(true);
     setDoneError(null);
@@ -437,6 +457,9 @@ function ClothListItem({
           ) : null}
           {packed ? (
             <Badge className="shrink-0 border-done/25 bg-done/10 text-done">Packed</Badge>
+          ) : null}
+          {delivered ? (
+            <Badge className="shrink-0 border-done/25 bg-done/10 text-done">Delivered</Badge>
           ) : null}
           <Badge className={`shrink-0 ${stage.className}`}>
             {stage.label}
@@ -587,6 +610,16 @@ function ClothListItem({
           <Trash2 className="h-3.5 w-3.5" />
           {deleteBusy ? 'Deleting...' : orderPieceCount > 1 ? 'Delete order' : 'Delete'}
         </Button>
+        <Button
+          size="sm"
+          variant={delivered ? 'primary' : 'secondary'}
+          onClick={() => void handleToggleDelivered()}
+          disabled={deliverBusy}
+          className={delivered ? 'bg-done hover:bg-done/90' : undefined}
+        >
+          <Truck className="h-3.5 w-3.5" />
+          {deliverBusy ? 'Saving...' : delivered ? 'Delivered' : 'Mark delivered'}
+        </Button>
       </div>
 
       {deleteError && (
@@ -595,6 +628,10 @@ function ClothListItem({
 
       {doneError && (
         <p className="mx-4 mb-3 rounded-lg bg-rose-50 px-2 py-1 text-xs text-rose-600">{doneError}</p>
+      )}
+
+      {deliverError && (
+        <p className="mx-4 mb-3 rounded-lg bg-rose-50 px-2 py-1 text-xs text-rose-600">{deliverError}</p>
       )}
 
       {packError && (

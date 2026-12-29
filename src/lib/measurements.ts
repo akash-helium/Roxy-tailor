@@ -147,6 +147,7 @@ export function parseMeasurementChecks(value: unknown): {
   staffJobs: ClothStaffJob[];
   customerPhone: string;
   packed: boolean;
+  deliveredOn: string;
 } {
   const record = parseJsonRecord<Record<string, unknown>>(value, {});
   return {
@@ -160,6 +161,7 @@ export function parseMeasurementChecks(value: unknown): {
     staffJobs: parseClothStaffJobs(record.staffJobs),
     customerPhone: typeof record.customerPhone === 'string' ? record.customerPhone.trim() : '',
     packed: Boolean(record.packed),
+    deliveredOn: typeof record.deliveredOn === 'string' ? record.deliveredOn : '',
   };
 }
 
@@ -174,6 +176,7 @@ export function measurementChecksPayload(input: {
   staffJobs?: ClothStaffJob[];
   customerPhone?: string | null;
   packed?: boolean;
+  deliveredOn?: string | null;
 }): Json {
   return {
     inGroup: input.inGroup,
@@ -186,6 +189,7 @@ export function measurementChecksPayload(input: {
     staffJobs: input.staffJobs ?? [],
     customerPhone: input.customerPhone?.trim() || '',
     packed: Boolean(input.packed),
+    deliveredOn: input.deliveredOn?.trim() || '',
   } as unknown as Json;
 }
 

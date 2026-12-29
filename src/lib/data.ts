@@ -280,6 +280,14 @@ export async function updateClothCustomerPhone(ids: string[], customerPhone: str
     : remote.updateClothCustomerPhone(ids, customerPhone);
 }
 
+export async function setClothsDelivered(ids: string[], deliveredOn: string) {
+  if (ids.length === 0) return;
+  const mode = await resolveWriteStorageMode();
+  return mode === "local"
+    ? local.setClothsDeliveredLocal(ids, deliveredOn)
+    : remote.setClothsDelivered(ids, deliveredOn);
+}
+
 export async function setClothsPacked(ids: string[], packed: boolean) {
   if (ids.length === 0) return;
   const mode = await resolveWriteStorageMode();

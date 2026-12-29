@@ -338,6 +338,10 @@ export function updateClothCustomerPhoneLocal(ids: string[], customerPhone: stri
   for (const id of ids) updateClothLocal(id, { customerPhone });
 }
 
+export function setClothsDeliveredLocal(ids: string[], deliveredOn: string) {
+  for (const id of ids) updateClothLocal(id, { deliveredOn });
+}
+
 export function setClothsPackedLocal(ids: string[], packed: boolean) {
   for (const id of ids) updateClothLocal(id, { packed });
 }

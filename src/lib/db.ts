@@ -545,6 +545,23 @@ export async function updateClothSize(id: string, size: string) {
   return mapCloth(data);
 }
 
+/** Pass an empty date to undo. Kept in measurement_checks, so no database change is needed. */
+export async function setClothsDelivered(ids: string[], deliveredOn: string) {
+  const updated: Cloth[] = [];
+  for (const id of ids) {
+    const checks = await readMeasurementChecks(id);
+    const { data, error } = await supabase
+      .from("cloths")
+      .update({ measurement_checks: measurementChecksPayload({ ...checks, deliveredOn }) })
+      .eq("id", id)
+      .select("*")
+      .single();
+    if (error) throw error;
+    updated.push(mapCloth(data));
+  }
+  return updated;
+}
+
 export async function setClothsPacked(ids: string[], packed: boolean) {
   if (ids.length === 0) return [];
   const updated: Cloth[] = [];
