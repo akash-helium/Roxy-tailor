@@ -110,32 +110,11 @@ export function scanAddToast(added: Cloth[]) {
   return `Added ${added.length} tickets`;
 }
 
-export function sameStageAs(session: ScanBasketKind, cloth: Pick<Cloth, 'status' | 'cutterId'>) {
-  return classifyScanCloth(cloth) === session;
-}
-
-export function otherStageMessage(session: ScanBasketKind, other: ScanBasketKind) {
-  const cutterSide = session === 'needs_cutter' || session === 'mark_cutting';
-  const otherCutter = other === 'needs_cutter' || other === 'mark_cutting';
-  if (cutterSide && !otherCutter) return "That's tailor work. Finish this cutter list first.";
-  if (!cutterSide && otherCutter) return "That's cutter work. Finish this tailor list first.";
-  if (session === 'needs_cutter' && other === 'mark_cutting') {
-    return "That's already with a cutter. Finish this unassigned list first.";
-  }
-  if (session === 'mark_cutting' && other === 'needs_cutter') {
-    return "That's unassigned. Finish marking cutting done first.";
-  }
-  if (session === 'needs_tailor' && other === 'mark_sewing') {
-    return "That's already with a tailor. Finish this ready-for-tailor list first.";
-  }
-  if (session === 'mark_sewing' && other === 'needs_tailor') {
-    return "That's ready for tailor. Finish marking sewing done first.";
-  }
-  return 'Finish this list first.';
-}
-
-export function sessionModalTitle(kind: ScanBasketKind | null, count: number, code?: string) {
-  if (count <= 1) return code ? `Order ${code}` : 'Scan Result';
+export function sessionModalTitle(basket: Cloth[]) {
+  const count = basket.length;
+  if (count <= 1) return basket[0]?.code ? `Order ${basket[0].code}` : 'Scan Result';
+  const kinds = new Set(basket.map(classifyScanCloth));
+  const kind = kinds.size === 1 ? [...kinds][0] : null;
   if (kind === 'needs_cutter') return `Assign cutter · ${count}`;
   if (kind === 'needs_tailor') return `Assign tailor · ${count}`;
   if (kind === 'mark_cutting') return `Mark cutting done · ${count}`;
@@ -143,18 +122,11 @@ export function sessionModalTitle(kind: ScanBasketKind | null, count: number, co
   return `${count} scanned`;
 }
 
-export function applyScanToSession(
-  existing: Cloth[],
-  incoming: Cloth[],
-  sessionKind: ScanBasketKind | null,
-) {
+/** Any unfinished piece joins the list, whatever its stage; the panel sorts them into sections. */
+export function applyScanToSession(existing: Cloth[], incoming: Cloth[]) {
   const skippedDone = incoming.filter((item) => classifyScanCloth(item) === 'done');
   const rest = incoming.filter((item) => classifyScanCloth(item) !== 'done');
-  const kind = sessionKind ?? (rest[0] ? classifyScanCloth(rest[0]) : null);
-  const matching = kind ? rest.filter((item) => classifyScanCloth(item) === kind) : rest;
-  const mismatched = kind ? rest.filter((item) => classifyScanCloth(item) !== kind) : [];
-  const merged = mergeBasket(existing, matching);
-  return { ...merged, skippedDone, mismatched, sessionKind: kind };
+  return { ...mergeBasket(existing, rest), skippedDone };
 }
 
 export function refreshBasket(basket: Cloth[], allCloths: Cloth[]) {

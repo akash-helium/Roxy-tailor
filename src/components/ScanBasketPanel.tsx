@@ -42,6 +42,51 @@ function PieceRow({
   );
 }
 
+function Reassign({
+  label,
+  staff,
+  value,
+  onChange,
+  count,
+  busy,
+  onApply,
+}: {
+  label: 'Cutter' | 'Tailor';
+  staff: Staff[];
+  value: string;
+  onChange: (id: string) => void;
+  count: number;
+  busy: boolean;
+  onApply: () => void;
+}) {
+  const role = label.toLowerCase();
+  return (
+    <div className="mt-3 grid gap-3 border-t border-seam pt-3 sm:grid-cols-[1fr_auto] sm:items-end">
+      <Select
+        label={`Or give to another ${role}`}
+        value={value}
+        placeholder={`Choose ${role}`}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">Choose {role}</option>
+        {staff.map((member) => (
+          <option key={member.id} value={member.id}>
+            {member.name}
+          </option>
+        ))}
+      </Select>
+      <Button
+        variant="secondary"
+        disabled={busy || !value || count === 0}
+        onClick={onApply}
+        className="sm:mb-0.5"
+      >
+        Change {role} for {count}
+      </Button>
+    </div>
+  );
+}
+
 export function ScanBasketPanel({
   basket,
   cutters,
@@ -72,6 +117,8 @@ export function ScanBasketPanel({
   const [sewDoneTicks, setSewDoneTicks] = useState<string[]>([]);
   const [cutterId, setCutterId] = useState('');
   const [tailorId, setTailorId] = useState('');
+  const [newCutterId, setNewCutterId] = useState('');
+  const [newTailorId, setNewTailorId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const cutterKey = groups.needsCutter.map((item) => item.id).join('|');
@@ -151,11 +198,50 @@ export function ScanBasketPanel({
       for (const id of cutDoneTicks) {
         await markCuttingComplete(id);
       }
+      // Keep them listed: they move to "Needs tailor" so one tailor can be assigned to all.
       showToast(`Marked cutting done for ${cutDoneTicks.length}`);
-      removeIds(cutDoneTicks);
       await onUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to mark cutting done');
+    } finally {
+      onBusy(false);
+    }
+  }
+
+  async function handleChangeCutter() {
+    if (!newCutterId || cutDoneTicks.length === 0) return;
+    onBusy(true);
+    setError(null);
+    try {
+      for (const id of cutDoneTicks) {
+        await assignCutter(id, newCutterId);
+      }
+      showToast(`Changed cutter for ${cutDoneTicks.length}`);
+      removeIds(cutDoneTicks);
+      setNewCutterId('');
+      await onUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to change cutter');
+    } finally {
+      onBusy(false);
+    }
+  }
+
+  async function handleChangeTailor() {
+    if (!newTailorId || sewDoneTicks.length === 0) return;
+    onBusy(true);
+    setError(null);
+    try {
+      for (const id of sewDoneTicks) {
+        const piece = groups.markSewing.find((item) => item.id === id);
+        await assignTailor(id, newTailorId, piece?.tailorExpectedDate ?? null, { startSewing: true });
+      }
+      showToast(`Changed tailor for ${sewDoneTicks.length}`);
+      removeIds(sewDoneTicks);
+      setNewTailorId('');
+      await onUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to change tailor');
     } finally {
       onBusy(false);
     }
@@ -191,7 +277,7 @@ export function ScanBasketPanel({
   return (
     <div className="space-y-4">
       {embedded ? (
-        <p className="text-sm text-ink-muted">Keep scanning to add more of this stage. Untick rows to split 4 / 3 / 3.</p>
+        <p className="text-sm text-ink-muted">Keep scanning to add more tickets. Untick rows to split 4 / 3 / 3.</p>
       ) : (
       <div className="flex items-center justify-between gap-3">
         <p className="rounded-full border border-action/25 bg-white px-2.5 py-1 text-sm font-semibold tabular text-action">
@@ -323,6 +409,15 @@ export function ScanBasketPanel({
             <CheckCircle2 className="h-4 w-4" />
             Mark cutting done for {cutDoneTicks.length}
           </Button>
+          <Reassign
+            label="Cutter"
+            staff={cutters}
+            value={newCutterId}
+            onChange={setNewCutterId}
+            count={cutDoneTicks.length}
+            busy={busy}
+            onApply={() => void handleChangeCutter()}
+          />
         </div>
       ) : null}
 
@@ -349,6 +444,15 @@ export function ScanBasketPanel({
             <CheckCircle2 className="h-4 w-4" />
             Mark sewing done for {sewDoneTicks.length}
           </Button>
+          <Reassign
+            label="Tailor"
+            staff={tailors}
+            value={newTailorId}
+            onChange={setNewTailorId}
+            count={sewDoneTicks.length}
+            busy={busy}
+            onApply={() => void handleChangeTailor()}
+          />
         </div>
       ) : null}
     </div>

@@ -6,7 +6,6 @@ import {
   customerBillLookupCode,
   customerBillScanCode,
   looksLikeOrderCode,
-  otherStageMessage,
   splitBasket,
 } from './scan-basket';
 
@@ -116,7 +115,7 @@ assert(kurtaHits.length === 2 && kurtaHits.every((item) => item.code === 'CL-954
 const pantHits = expandScannedCloths(mixedOrder[2]!, mixedOrder, 'CL-956');
 assert(pantHits.length === 2 && pantHits.every((item) => item.code === 'CL-956'), 'shared pant serial expands qty 2 only');
 
-let basket = applyScanToSession([], unassigned, null);
+let basket = applyScanToSession([], unassigned);
 assert(basket.next.length === 10, '10 unassigned land in basket');
 assert(splitBasket(basket.next).needsCutter.length === 10, 'all 10 need cutter');
 assert(splitBasket(basket.next).needsTailor.length === 0, 'unassigned must not appear in tailor');
@@ -131,26 +130,19 @@ assert(
   '4/3/3 tick split',
 );
 
-const dupe = applyScanToSession(basket.next, [unassigned[0]!], 'needs_cutter');
+const dupe = applyScanToSession(basket.next, [unassigned[0]!]);
 assert(dupe.added.length === 0 && dupe.duplicates.length === 1, 'duplicate CL stays once');
 
-const mixed = applyScanToSession(basket.next, [tailorPiece], 'needs_cutter');
-assert(mixed.added.length === 0 && mixed.mismatched.length === 1, 'tailor-stage scan does not join cutter pile');
-assert(
-  otherStageMessage('needs_cutter', 'mark_sewing').includes('tailor work'),
-  'mismatch toast names tailor work',
-);
-assert(splitBasket(mixed.next).needsCutter.length === 10, 'cutter pile unchanged');
-assert(splitBasket(mixed.next).markSewing.length === 0, 'sewing ticket stays out of cutter session');
+const mixed = applyScanToSession(basket.next, [tailorPiece, ready[0]!]);
+assert(mixed.added.length === 2 && mixed.next.length === 12, 'other stages join the same list');
+assert(splitBasket(mixed.next).needsCutter.length === 10, 'cutter section unchanged');
+assert(splitBasket(mixed.next).markSewing.length === 1, 'sewing ticket gets its own section');
+assert(splitBasket(mixed.next).needsTailor.length === 1, 'ready ticket gets its own section');
 
-const reverse = applyScanToSession(ready, [unassigned[0]!], 'needs_tailor');
-assert(reverse.mismatched.some((item) => item.id === 'u0'), 'unassigned is mismatch while collecting tailor');
-assert(splitBasket(reverse.next).needsTailor.length === 10, 'ready pieces stay in tailor');
-
-const skipped = applyScanToSession(basket.next, [donePiece], 'needs_cutter');
+const skipped = applyScanToSession(basket.next, [donePiece]);
 assert(skipped.added.length === 0 && skipped.skippedDone.length === 1, 'completed ticket skipped');
 
-const readyBasket = applyScanToSession([], ready, null);
+const readyBasket = applyScanToSession([], ready);
 assert(splitBasket(readyBasket.next).needsTailor.length === 10, '10 ready_to_sew need tailor');
 assert(splitBasket(readyBasket.next).needsCutter.length === 0, 'ready pieces are not cutter work');
 

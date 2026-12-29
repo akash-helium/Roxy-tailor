@@ -33,14 +33,11 @@ import { formatCurrency } from '../lib/payments';
 import { ClothManageSheet } from '../components/ClothManageSheet';
 import {
   applyScanToSession,
-  classifyScanCloth,
   expandScannedCloths,
   looksLikeOrderCode,
-  otherStageMessage,
   scanAddToast,
   sessionModalTitle,
   customerBillLookupCode,
-  type ScanBasketKind,
 } from '../lib/scan-basket';
 import {
   filterShopCloths,
@@ -189,7 +186,6 @@ export function ScannerPage() {
   const [manageFromScan, setManageFromScan] = useState<Cloth | null>(null);
   const [packBusy, setPackBusy] = useState(false);
   const basketIdsRef = useRef<string[]>([]);
-  const sessionKindRef = useRef<ScanBasketKind | null>(null);
   const handleScanRef = useRef<(code: string) => Promise<void>>(async () => {});
 
   const tailors = getStaffByType(staff, 'tailor');
@@ -314,7 +310,7 @@ export function ScannerPage() {
 
   async function cancelScanning() {
     await stopScanner();
-    setStep('idle');
+    setStep(basketIdsRef.current.length > 0 ? 'result' : 'idle');
   }
 
   async function handleScan(code: string) {
@@ -342,7 +338,7 @@ export function ScannerPage() {
           refocusScannerCapture();
           return;
         }
-        sessionKindRef.current = null;
+        basketIdsRef.current = [];
         setBasketIds([]);
         setActivePieceId(null);
         setCustomerOrderIds(incoming.map((item) => item.id));
@@ -367,15 +363,7 @@ export function ScannerPage() {
       const current = basketIdsRef.current
         .map((id) => byId.get(id))
         .filter((item): item is Cloth => Boolean(item));
-      const result = applyScanToSession(current, incoming, sessionKindRef.current);
-
-      if (result.mismatched.length > 0 && result.added.length === 0 && result.duplicates.length === 0) {
-        const other = classifyScanCloth(result.mismatched[0]!);
-        const session = result.sessionKind ?? sessionKindRef.current;
-        showToast(session ? otherStageMessage(session, other) : 'Finish this list first.');
-        refocusScannerCapture();
-        return;
-      }
+      const result = applyScanToSession(current, incoming);
 
       if (result.added.length === 0 && result.skippedDone.length > 0 && result.duplicates.length === 0) {
         const first = result.skippedDone[0]!;
@@ -396,8 +384,9 @@ export function ScannerPage() {
         return;
       }
 
-      sessionKindRef.current = result.sessionKind;
-      setBasketIds(result.next.map((item) => item.id));
+      // Update the ref now: a second scan can finish before React re-renders.
+      basketIdsRef.current = result.next.map((item) => item.id);
+      setBasketIds(basketIdsRef.current);
       const focus = result.added[result.added.length - 1] ?? result.next[0];
       if (focus) {
         setActivePieceId(focus.id);
@@ -405,11 +394,6 @@ export function ScannerPage() {
       setScanError(null);
       setStep('result');
       showToast(scanAddToast(result.added));
-      if (result.mismatched.length > 0) {
-        const other = classifyScanCloth(result.mismatched[0]!);
-        const session = result.sessionKind;
-        if (session) showToast(otherStageMessage(session, other));
-      }
       refocusScannerCapture();
     } catch (err) {
       setScanError(err instanceof Error ? err.message : 'Failed to look up cloth');
@@ -442,11 +426,11 @@ export function ScannerPage() {
     setManualCode('');
     setScanError(null);
     setActionError(null);
+    basketIdsRef.current = [];
     setBasketIds([]);
     setCustomerOrderIds([]);
     setManageFromScan(null);
     setPackBusy(false);
-    sessionKindRef.current = null;
     setStep('idle');
     refocusScannerCapture();
   }
@@ -476,9 +460,9 @@ export function ScannerPage() {
   }
 
   function handleBasketChange(next: Cloth[]) {
-    setBasketIds(next.map((item) => item.id));
+    basketIdsRef.current = next.map((item) => item.id);
+    setBasketIds(basketIdsRef.current);
     if (next.length === 0) {
-      sessionKindRef.current = null;
       setActivePieceId(null);
       setStep('idle');
       refocusScannerCapture();
@@ -525,7 +509,7 @@ export function ScannerPage() {
         title="Home"
         subtitle={
           hardwareScanner
-            ? 'Scan a ticket to assign work. Keep scanning to add more of the same stage.'
+            ? 'Scan a ticket to assign work. Keep scanning to add more.'
             : 'Look up a cloth code, then move it to the next stage.'
         }
         action={
@@ -874,7 +858,7 @@ export function ScannerPage() {
 
       <Modal
         open={step === 'result' && basket.length > 0}
-        title={sessionModalTitle(sessionKindRef.current, basket.length, basket[0]?.code)}
+        title={sessionModalTitle(basket)}
         size="lg"
         onClose={resetScanner}
       >
@@ -890,6 +874,12 @@ export function ScannerPage() {
             onClear={resetScanner}
             embedded
           />
+          {cameraScanner && (
+            <Button onClick={() => void startScanner()} disabled={busy} className="w-full">
+              <ScanLine className="h-5 w-5" />
+              Scan more with camera
+            </Button>
+          )}
           <Button variant="secondary" onClick={resetScanner} className="w-full">
             Done
           </Button>
