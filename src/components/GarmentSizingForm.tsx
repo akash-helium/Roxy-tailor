@@ -15,12 +15,14 @@ export function GarmentSizingForm({
   value,
   onChange,
   afterClothType,
+  belowClothType,
   layout = 'stack',
   rememberedSizing,
 }: {
   value: GarmentSizingValue;
   onChange: (next: GarmentSizingValue) => void;
   afterClothType?: ReactNode;
+  belowClothType?: ReactNode;
   layout?: 'stack' | 'wide';
   rememberedSizing?: (
     garmentType: string,
@@ -118,6 +120,7 @@ export function GarmentSizingForm({
                 ? "No cloth types found in database."
                 : `${garments.length} cloth type${garments.length === 1 ? "" : "s"} loaded from database.`}
           </p>
+          {belowClothType ? <div className="mt-3">{belowClothType}</div> : null}
         </div>
         {afterClothType}
       </div>

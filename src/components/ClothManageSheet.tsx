@@ -877,6 +877,15 @@ function ClothManageEditor({
                 <GarmentSizingForm
                   layout="wide"
                   value={sizing}
+                  belowClothType={
+                    <ColorPicker
+                      value={colors}
+                      onChange={(next) => {
+                        setColors(next);
+                        setColorsDirty(true);
+                      }}
+                    />
+                  }
                   rememberedSizing={(garmentType) =>
                     latestSizingForCustomer(
                       allCloths,
@@ -905,15 +914,6 @@ function ClothManageEditor({
                     />
                   }
                 />
-                <div className="mt-3">
-                  <ColorPicker
-                    value={colors}
-                    onChange={(next) => {
-                      setColors(next);
-                      setColorsDirty(true);
-                    }}
-                  />
-                </div>
                 <div className="mt-3">
                   <Textarea
                     label="Special note"

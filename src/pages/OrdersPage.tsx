@@ -1374,20 +1374,20 @@ export function OrdersPage() {
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-                  <div className="lg:col-span-2">
-                    <ColorPicker
-                      value={item.colors}
-                      onChange={(colors) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          items: prev.items.map((row) => (row.id === item.id ? { ...row, colors } : row)),
-                        }))
-                      }
-                    />
-                  </div>
                   <GarmentSizingForm
                     layout="wide"
                     value={item.sizing}
+                    belowClothType={
+                      <ColorPicker
+                        value={item.colors}
+                        onChange={(colors) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            items: prev.items.map((row) => (row.id === item.id ? { ...row, colors } : row)),
+                          }))
+                        }
+                      />
+                    }
                     rememberedSizing={(garmentType) =>
                       latestSizingForCustomer(
                         allCloths,
