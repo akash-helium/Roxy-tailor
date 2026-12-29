@@ -218,7 +218,6 @@ ${Array.from({ length: copies }, () => `  <div class="receipt">
   ${customerPhone ? `<div class="cust-phone">${escapeHtml(customerPhone)}</div>` : ""}
   <div class="field">Booking Date - ${escapeHtml(booking)}</div>
   <div class="items">${rows}</div>
-  ${summary.colors ? `<div class="field">Color - ${escapeHtml(summary.colors)}</div>` : ""}
   <hr class="divider" />
   <div class="money"><span>Total Amount</span><span>${formatCurrency(summary.totalBill - summary.totalDiscount)}</span></div>
   <div class="money"><span>Advance</span><span>${formatCurrency(summary.totalAdvance)}</span></div>

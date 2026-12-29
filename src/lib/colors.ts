@@ -7,6 +7,8 @@ export const COLOR_OPTIONS = [
   'Brown',
   'Pink',
   'Green',
+  'Golden',
+  'Grey',
   'Check',
   'Lining',
   'Multicolor',

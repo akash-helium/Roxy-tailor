@@ -349,6 +349,8 @@ function ClothManageEditor({
     setCutterId(cloth.cutterId ?? "");
     setTailorId(cloth.tailorId ?? "");
     setNotes(cloth.notes ?? "");
+    setColors(parseColors(cloth.fabricColor));
+    setColorsDirty(false);
     setError(null);
     setExtraAssign(
       Object.fromEntries(jobs.map((job) => [job.type, job.staffId])),
@@ -394,8 +396,6 @@ function ClothManageEditor({
       ),
     );
     setQtyDrafts(Object.fromEntries(lines.map((line) => [line.key, line.qty])));
-    setColors([...new Set(orderPieces.flatMap((item) => parseColors(item.fabricColor)))]);
-    setColorsDirty(false);
     const discount = orderPieces.reduce(
       (sum, item) => sum + (item.discountAmount ?? 0),
       0,
@@ -616,8 +616,9 @@ function ClothManageEditor({
       );
       // Only write colors the user actually changed, so untouched pieces keep their own.
       if (colorsDirty) {
+        const active = billLines.find((line) => line.pieces.some((item) => item.id === cloth.id));
         await updateClothColor(
-          [...new Set(list.map((item) => item.id))],
+          (active?.pieces ?? [cloth]).map((item) => item.id),
           formatColors(colors),
         );
       }
@@ -630,7 +631,7 @@ function ClothManageEditor({
           {
             ...(isActive ? cloth : line.pieces[0]!),
             customerPhone: phoneResult.phone,
-            fabricColor: colorsDirty
+            fabricColor: isActive && colorsDirty
               ? formatColors(colors)
               : (isActive ? cloth : line.pieces[0]!).fabricColor,
             garment: isActive ? garmentLabel : line.pieces[0]!.garment,
@@ -816,15 +817,6 @@ function ClothManageEditor({
               onChange={(e) => onCustomerPhoneChange(e.target.value)}
               placeholder="9876543210"
             />
-            <div className="mt-3">
-              <ColorPicker
-                value={colors}
-                onChange={(next) => {
-                  setColors(next);
-                  setColorsDirty(true);
-                }}
-              />
-            </div>
           </div>
 
           {piecePicker ? <div className="mb-4">{piecePicker}</div> : null}
@@ -913,6 +905,15 @@ function ClothManageEditor({
                     />
                   }
                 />
+                <div className="mt-3">
+                  <ColorPicker
+                    value={colors}
+                    onChange={(next) => {
+                      setColors(next);
+                      setColorsDirty(true);
+                    }}
+                  />
+                </div>
                 <div className="mt-3">
                   <Textarea
                     label="Special note"

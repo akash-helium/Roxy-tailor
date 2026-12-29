@@ -69,6 +69,7 @@ type ClothLineItem = {
   tailorPayAmount: string;
   extraStaff: Record<string, { staffId: string; payAmount: string }>;
   notes: string;
+  colors: string[];
 };
 
 function newClothLineItem(
@@ -91,6 +92,7 @@ function newClothLineItem(
     id: crypto.randomUUID(),
     quantity: defaults?.quantity ?? '1',
     sizing: { ...emptyGarmentSizing },
+    colors: [],
     cutterId: defaults?.cutterId ?? '',
     tailorId: defaults?.tailorId ?? '',
     cutterExpectedDate: defaults?.cutterExpectedDate ?? '',
@@ -128,7 +130,6 @@ function totalPiecesFromItems(items: ClothLineItem[]) {
 const emptyForm = {
   customerName: '',
   customerPhone: '',
-  colors: [] as string[],
   notes: '',
   totalAmount: '',
   discountAmount: '',
@@ -484,10 +485,10 @@ function ClothListItem({
       <div className="mt-2 flex flex-wrap gap-1.5 px-4">
         {garmentLines.map((item) => (
           <span
-            key={item.name}
+            key={`${item.name}-${item.color}`}
             className="inline-flex max-w-full items-center rounded-full border border-seam bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink"
           >
-            <span className="truncate">{item.name}</span>
+            <span className="truncate">{item.color ? `${item.name} · ${item.color}` : item.name}</span>
             {item.quantity > 1 ? (
               <span className="ml-1 tabular-nums text-ink-muted">×{item.quantity}</span>
             ) : null}
@@ -911,7 +912,7 @@ export function OrdersPage() {
             garment: garmentDisplayLabel(item.sizing.garmentType, garmentType.label),
             garmentType: item.sizing.garmentType,
             gender: item.sizing.gender,
-            fabricColor: formatColors(form.colors),
+            fabricColor: formatColors(item.colors),
             size: sizeSummary,
             measurements: item.sizing.measurements,
             inGroup: item.sizing.inGroup,
@@ -1284,10 +1285,6 @@ export function OrdersPage() {
               )}
             </div>
           </div>
-          <ColorPicker
-            value={form.colors}
-            onChange={(colors) => setForm((prev) => ({ ...prev, colors }))}
-          />
           <p className="text-xs text-slate-500">
             Type a mobile number and pick the person. The same number can have several family members with
             their own sizes. A new save always creates a new order.
@@ -1377,6 +1374,17 @@ export function OrdersPage() {
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                  <div className="lg:col-span-2">
+                    <ColorPicker
+                      value={item.colors}
+                      onChange={(colors) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          items: prev.items.map((row) => (row.id === item.id ? { ...row, colors } : row)),
+                        }))
+                      }
+                    />
+                  </div>
                   <GarmentSizingForm
                     layout="wide"
                     value={item.sizing}

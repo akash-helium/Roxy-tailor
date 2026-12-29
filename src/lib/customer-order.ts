@@ -257,7 +257,6 @@ export function summarizeCustomerOrder(cloths: Cloth[]) {
       givenDate: null as string | null,
       deliveryDate: null as string | null,
       notes: '',
-      colors: '',
       orderCode: '',
       codes: [] as string[],
       pieceCount: 0,
@@ -282,7 +281,6 @@ export function summarizeCustomerOrder(cloths: Cloth[]) {
     givenDate: first.givenDate,
     deliveryDate: first.deliveryDate ?? null,
     notes: first.notes?.trim() ?? '',
-    colors: formatColors(cloths.flatMap((c) => parseColors(c.fabricColor))),
     orderCode,
     codes: [...new Set(cloths.map((c) => c.code))],
     pieceCount: cloths.length,
@@ -292,6 +290,7 @@ export function summarizeCustomerOrder(cloths: Cloth[]) {
 
 export type CustomerBillItem = {
   name: string;
+  color: string;
   quantity: number;
   codes: string[];
 };
@@ -302,10 +301,12 @@ export function groupClothsForCustomerBill(cloths: Cloth[]): CustomerBillItem[] 
 
   for (const cloth of cloths) {
     const name = clothBillName(cloth);
-    const existing = indexByName.get(name);
+    const color = formatColors(parseColors(cloth.fabricColor));
+    const key = `${name}|${color}`;
+    const existing = indexByName.get(key);
     if (existing === undefined) {
-      indexByName.set(name, groups.length);
-      groups.push({ name, quantity: 1, codes: [cloth.code] });
+      indexByName.set(key, groups.length);
+      groups.push({ name, color, quantity: 1, codes: [cloth.code] });
     } else {
       groups[existing]!.quantity += 1;
       if (!groups[existing]!.codes.includes(cloth.code)) {
@@ -318,12 +319,14 @@ export function groupClothsForCustomerBill(cloths: Cloth[]): CustomerBillItem[] 
 }
 
 export function customerBillItemLabel(item: CustomerBillItem) {
-  return item.quantity > 1 ? `${item.name} x${item.quantity}` : item.name;
+  const label = item.quantity > 1 ? `${item.name} x${item.quantity}` : item.name;
+  return item.color ? `${label} (${item.color})` : label;
 }
 
 /** Slip line: Shirt/2 when qty is more than one, matching Shirt/P on the handwritten bill. */
 export function customerBillSlipName(item: CustomerBillItem) {
-  return item.quantity > 1 ? `${item.name}/${item.quantity}` : item.name;
+  const label = item.quantity > 1 ? `${item.name}/${item.quantity}` : item.name;
+  return item.color ? `${label} - ${item.color}` : label;
 }
 
 export function customerBillClothNos(item: CustomerBillItem) {
@@ -357,6 +360,7 @@ export function staffTicketGroupKey(cloth: Cloth): string {
     cloth.cutterId ?? '',
     cloth.tailorId ?? '',
     (cloth.notes ?? '').trim(),
+    (cloth.fabricColor ?? '').trim(),
   ].join('|');
 }
 
