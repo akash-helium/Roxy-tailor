@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { Camera, ChevronLeft, ChevronRight, Hash, Package, ScanLine } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Hash, Package, ScanLine, Truck } from 'lucide-react';
 import { ensureCameraAccess } from '../lib/camera-permissions';
 import {
   getClothByCode,
   getStaffByType,
   listClothsByOrderCode,
+  setClothsDelivered,
   setClothsPacked,
 } from '../lib/data';
 import { useAndroidBackHandler } from '../hooks/useAndroidBackHandler';
@@ -26,6 +27,7 @@ import { formatCalendarDate, isPastDue, todayDateString, clothBillName } from '.
 import {
   getCustomerOrderCloths,
   getOrderRepresentatives,
+  orderIsDelivered,
   orderIsPacked,
   summarizeCustomerOrder,
 } from '../lib/customer-order';
@@ -112,7 +114,12 @@ function HomeOrderRows({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
                     <p className="truncate text-sm font-semibold text-ink">{summary.customerName}</p>
-                    <Badge className={`shrink-0 ${stage.className}`}>{stage.label}</Badge>
+                    <div className="flex shrink-0 gap-1.5">
+                      {orderIsDelivered(orderCloths) ? (
+                        <Badge className="border-done/25 bg-done/10 text-done">Delivered</Badge>
+                      ) : null}
+                      <Badge className={stage.className}>{stage.label}</Badge>
+                    </div>
                   </div>
                   <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
                     {summary.orderCode || rep.code}
@@ -221,6 +228,8 @@ export function ScannerPage() {
   }, [customerOrderIds, cloths]);
   const customerBill = useMemo(() => summarizeCustomerOrder(customerOrder), [customerOrder]);
   const customerPacked = orderIsPacked(customerOrder);
+  const customerDelivered = orderIsDelivered(customerOrder);
+  const [deliverBusy, setDeliverBusy] = useState(false);
   const manageClothLive =
     manageFromScan && (cloths.find((item) => item.id === manageFromScan.id) ?? manageFromScan);
 
@@ -456,6 +465,24 @@ export function ScannerPage() {
       setActionError(err instanceof Error ? err.message : 'Failed to update pack');
     } finally {
       setPackBusy(false);
+    }
+  }
+
+  async function handleToggleDelivered() {
+    if (customerOrder.length === 0 || deliverBusy) return;
+    setDeliverBusy(true);
+    setActionError(null);
+    try {
+      await setClothsDelivered(
+        customerOrder.map((item) => item.id),
+        customerDelivered ? '' : todayDateString(),
+      );
+      await refetch();
+      showToast(customerDelivered ? 'Delivery mark removed' : 'Order delivered');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to update delivery');
+    } finally {
+      setDeliverBusy(false);
     }
   }
 
@@ -775,6 +802,9 @@ export function ScannerPage() {
             <div className="flex items-start justify-between gap-3">
               <p className="font-display text-lg font-semibold text-ink">{customerBill.customerName}</p>
               <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                {customerDelivered ? (
+                  <Badge className="border-done/25 bg-done/10 text-done">Delivered</Badge>
+                ) : null}
                 {customerPacked ? (
                   <Badge className="border-done/25 bg-done/10 text-done">Packed</Badge>
                 ) : null}
@@ -789,6 +819,14 @@ export function ScannerPage() {
               {customerBill.deliveryDate ? ` · Delivery ${formatCalendarDate(customerBill.deliveryDate)}` : ''}
             </p>
           </div>
+          <Button
+            className={`w-full rounded-full py-3 ${customerDelivered ? 'bg-done hover:bg-done/90' : ''}`}
+            disabled={deliverBusy}
+            onClick={() => void handleToggleDelivered()}
+          >
+            <Truck className="h-4 w-4" />
+            {deliverBusy ? 'Saving…' : customerDelivered ? 'Delivered' : 'Deliver order'}
+          </Button>
           <CustomerOrderProgress cloths={customerOrder} staff={staff} />
           <div className="grid grid-cols-2 gap-3 rounded-[14px] border border-seam bg-white p-4">
             <div>
